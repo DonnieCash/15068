@@ -248,18 +248,49 @@ class Built(unittest.TestCase):
             self.assertIn(f"<li>{s}</li>", h)
         # the guide's own pages still load three.js from cdnjs only
         self.assertIn("<b>cdnjs.cloudflare.com</b> only on the 3D map page", h)
+        # and the typefaces: the live map loads none from outside, so this is not "on every page" of the site
+        self.assertIn("<li><b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page of the "
+                      "guide, for the typefaces.</li>", h)
 
     def test_privacy_names_the_host_and_its_visit_counter(self):
         """nk15068.com is served by Cloudflare Pages, and Cloudflare Web Analytics is switched on for it (CLAUDE.md)."""
         h = self.page("/privacy/")
-        self.assertIn("<li><b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com) "
-                      "on every page: a script from Cloudflare that counts page visits and measures how fast pages "
-                      "load. Cloudflare&rsquo;s own privacy notice applies to it.</li>", h)
+        # not "on every page": three pages of the live map allow only the site's own scripts and refuse it
+        self.assertIn("<li><b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com): "
+                      "a script that Cloudflare adds to this site&rsquo;s pages. It counts page visits and measures "
+                      "how fast pages load. Cloudflare&rsquo;s own privacy notice applies to it.</li>", h)
         self.assertIn("<li><b>Cloudflare</b>, which hosts the site (Cloudflare Pages) and, like any web host, keeps "
                       "server logs of requests. It may set a cookie that it needs to keep the site safe and "
                       "working.</li>", h)
         self.assertNotIn("GitHub Pages", h)
         self.assertIn("the site sets no cookies of its own", h)
+
+    def test_privacy_says_when_githubs_api_is_asked(self):
+        """A build without the pets snapshot (how nk15068.com is built: CLAUDE.md) has no copy of the board, so every
+        page that shows listings asks GitHub when it opens; a deploy with one asks only when its copy is stale."""
+        always = ("<li><b>api.github.com</b> on the pages that show lost and found listings (the front page, Lost pets, "
+                  "the town pages, the map and search), to read the open posts.</li>")
+        seldom = ("<li><b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing or "
+                  "more than a day old, to read the open posts.</li>")
+        h = self.page("/privacy/")
+        self.assertIn(always, h)
+        self.assertNotIn(seldom, h)
+        cfg = json.loads((ROOT / "data" / "site.json").read_text())
+        D = ND.load(cfg, dt.date.fromisoformat(TODAY), snapshot=True, board=ROOT / "tests/fixtures/pets-board.json")
+        D["routes"] = NR.resolve(D)
+        snap = T.privacy(D, route(D, "/privacy/"))["body"]
+        self.assertIn(seldom, snap)
+        self.assertNotIn(always, snap)
+        # the pages that sentence names are the kinds of page that load the board's script (the post and flyer pages
+        # load it too, and ask GitHub only for a listing a visitor opens from the board)
+        kinds = set()
+        for p in self.out.rglob("*.html"):
+            page = p.read_text(encoding="utf-8")
+            if "assets/pets.js" in page:
+                kinds.add(re.search(r'data-page="([^"]+)"', page).group(1))
+        self.assertEqual(kinds, {"home", "lost-pets", "lost-pets-post", "lost-pets-flyer", "town", "map", "search"},
+                         "another kind of page loads the pets board now: if it asks GitHub when it opens, /privacy/ "
+                         "has to name it")
 
     def test_forget_my_settings_covers_the_guide_and_the_live_map(self):
         """The button's promise ("every setting this site has stored") holds for every key the page lists."""
