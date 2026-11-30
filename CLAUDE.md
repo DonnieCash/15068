@@ -28,12 +28,15 @@ switched on for the zone, so its script is on every page: `/privacy/` says so an
   Never run the page generator on it and never hand-edit a file in it, with one standing exception:
   `site/live/hub/market/claims.json`, the rows of approved sponsor hours and spots, is edited by the rules in
   `docs/billboard-desk.md` (which also says how the three `promo` values in `site/live/hub/market/config.json` end the
-  Cyber Monday offer, and how `site/live/hub/car/config.json` switches the sponsor car). Replace the whole folder from a
+  Cyber Monday offer, how `live` in that file closes and reopens the offers, and how `site/live/hub/car/config.json`
+  switches the sponsor car). Replace the whole folder from a
   new build, and put the current claims.json back when you do. Settings corrected by hand on 2026-11-30 with the
   owner's leave (each file then differs from its MANIFEST.txt line; a new pack must carry the same value, or it is put
   back like claims.json): `crimeUrl` in `site/live/hub/civic/config.json` is `../../../crime/` (the pack's
   `../../crime/` is resolved against `hub/civic/civic.js` and led to `/live/crime/`, which does not exist; `civic.js`
-  holds the same wrong value as its default). `build_pages.py` does not know the folder and leaves it alone.
+  holds the same wrong value as its default); and `live` in `site/live/hub/market/config.json` is `false` (the offers
+  are closed until a visitor can pay or has an address to write to: `docs/billboard-desk.md`, step 7).
+  `build_pages.py` does not know the folder and leaves it alone.
   At run time it reads `site/data/safety.json` for its police blotter and crash lists (`generated`; of `incidents`: d,
   k, c, t, lat, lon, p, l, s, src; of `crashes`: points with yr, mo, t, lat, lon, f, s, col, and stats, source, notes,
   unmapped) and for the crime numbers at the police stations (`fbi.agencies`: agency, municipality, and of `years`:
