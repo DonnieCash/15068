@@ -1,0 +1,9 @@
+{
+  "title": "NK15068",
+  "tagline": "New Kensington and Arnold, PA · pre-alpha",
+  "river": "Allegheny River",
+  "home": { "x": 250, "y": -40, "dist": 3000, "heading": 0, "pitch": 58 },
+  "homePortrait": { "x": 620, "y": 100, "dist": 5200, "heading": 0, "pitch": 60 },
+  "extensions": ["pois.js", "market/market.js", "pulse/pulse.js", "record/record.js", "civic/civic.js", "five/five.js", "car/car.js"],
+  "places": []
+}

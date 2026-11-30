@@ -181,6 +181,14 @@ class Pages(unittest.TestCase):
             has = "three.min.js" in t
             self.assertEqual(has, path == "/map/3d/", path)
 
+    def test_no_page_links_to_the_live_map(self):
+        """The live map (site/live/, placed whole, not generated) is reached by its own address; no guide page links to it."""
+        from urllib.parse import urljoin, urlparse
+        for path, t in self.pages.items():
+            for u in parse(t).links:
+                p = urlparse(urljoin("https://nk15068.com" + path, u)).path
+                self.assertFalse(p == "/live" or p.startswith("/live/"), f"{path} links to the live map: {u}")
+
     def test_classnames(self):
         for path, t in self.pages.items():
             for cls in re.findall(r'class="([^"]*)"', t):

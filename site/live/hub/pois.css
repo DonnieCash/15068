@@ -1,0 +1,46 @@
+/* NK15068 hub: the names layer (pois.js). A small dark pill with a coloured dot for the group and the name, standing on a short tail at the place.
+   The pills live in .hub-labels (hub.css: it does not catch touches); pois.js puts each one where it goes and says how wide it is. */
+.nkp-pill {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; box-sizing: border-box; height: 22px; max-width: 190px; padding: 0 9px 0 7px;
+  border-radius: 999px; background: rgba(10, 12, 16, .9); border: 1px solid rgba(255, 255, 255, .3); color: #fff;
+  font: 600 11.5px/20px system-ui, -apple-system, "Segoe UI", Arial, sans-serif; letter-spacing: .01em; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .45); will-change: transform, opacity; transition: opacity .18s linear;
+  --c: #8b93a1; --tx: 50%;
+}
+/* the tail: a small triangle under the pill, pointing at the place (its left edge is set by pois.js, so it stays on the place when the pill has slid to stay on the screen) */
+.nkp-pill::after {
+  content: ""; position: absolute; top: 100%; left: var(--tx); margin: -1px 0 0 -4px; width: 0; height: 0; border: 4px solid transparent; border-top-color: rgba(10, 12, 16, .9);
+}
+.nkp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .6); }
+.nkp-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a name appears with a short fade; the fade out is the opacity transition above (pois.js sets the opacity to 0, then takes the node away) */
+.nkp-in { animation: nkp-fade .18s ease-out; }
+@keyframes nkp-fade { from { opacity: 0; } }
+.nkp-out { transition-duration: .22s; }
+/* the place whose sheet is open */
+.nkp-on { background: #fff; color: #10131a; border-color: #fff; }
+.nkp-on::after { border-top-color: #fff; }
+.nkp-on .nkp-dot { box-shadow: 0 0 0 1.5px rgba(10, 12, 16, .55); }
+@media (prefers-reduced-motion: reduce) { .nkp-pill { transition: none; } .nkp-in { animation: none; } }
+
+/* the colour of the dot: one for each group (the name is always written out too, the colour is only a help) */
+.nkp-g-food { --c: #ff9f43; }
+.nkp-g-shop { --c: #4cc9f0; }
+.nkp-g-service { --c: #7ee0c3; }
+.nkp-g-health { --c: #ff5d73; }
+.nkp-g-school { --c: #ffd43b; }
+.nkp-g-civic { --c: #4d8bff; }
+.nkp-g-worship { --c: #c4a1ff; }
+.nkp-g-park { --c: #5fd38d; }
+.nkp-g-lodging { --c: #ff8fb8; }
+.nkp-g-auto { --c: #b0b8c4; }
+.nkp-g-other { --c: #8b93a1; }
+
+/* the sheet (it uses the map's own card look; these are the few things it adds) */
+.nkp-addr { margin-top: 10px; }
+.nkp-near { margin-top: 2px; opacity: .72; font-size: 14px; }
+.nkp-credit { margin-top: 18px; line-height: 1.45; }
+.nkp-link { color: inherit; text-decoration: underline; }
+/* a link that is a control: at least 44 px high, whatever the size of its words (a phone is used with one thumb) */
+.nkp-sponsor { display: block; box-sizing: border-box; min-height: 44px; width: 100%; margin: 14px 0 0; padding: 10px 2px; text-align: left; font-size: 14px; line-height: 1.3; }
+.nkp-credit a.nkp-link { display: inline-block; padding: 14px 2px; margin: -14px 0; }

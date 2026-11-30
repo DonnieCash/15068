@@ -1,0 +1,126 @@
+/* NK15068 hub: what the map adds to the storefront look (nks.css gives the bars, buttons, dialogs and the film grade). */
+.hub-root { --nks-accent: #ff6a2b; --nks-panel-w: 380px; }
+.hub-root .nks-stage canvas { cursor: grab; }
+
+/* ---------- pins: a round button with the name over it, standing on a short stem at the place */
+.hub-pins { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.hub-pin {
+  --pin: var(--nks-accent);
+  /* the button is only the round part and the stem (44 x 60 px; the bottom of the stem is the point on the map): the name hangs above it and does not catch touches,
+     so a pin does not steal a drag from the map around it */
+  position: absolute; left: 0; top: 0; margin: -60px 0 0 -22px; width: 44px; height: 60px; padding: 0; border: 0; background: none; color: #fff; pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; transform: translate(-100px, -100px); will-change: transform; font: inherit;
+}
+.hub-pin-name {
+  position: absolute; left: 50%; bottom: 100%; margin-bottom: 4px; transform: translateX(calc(-50% + var(--ns, 0px))); pointer-events: none;
+  max-width: 176px; padding: 3px 9px; border-radius: 999px; background: rgba(10, 12, 16, .9); border: 1px solid rgba(255, 255, 255, .55);
+  font-size: 12px; font-weight: 750; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+.hub-pin-dot {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 12, 16, .94); color: #fff;
+  border: 3px solid var(--pin); box-shadow: 0 3px 14px rgba(0, 0, 0, .5); transition: transform .15s ease, background .15s ease;
+}
+.hub-pin-noname .hub-pin-name { visibility: hidden; }
+/* a pin whose round part would lie over a nearer pin waits (not drawn, not tappable, not in the tab order) until the view comes closer or its place is chosen from the list */
+.hub-pin-hide { display: none; }
+.hub-pin-stem { display: block; width: 2px; height: 16px; background: linear-gradient(to bottom, var(--pin), rgba(255, 255, 255, .85)); box-shadow: 0 0 4px rgba(0, 0, 0, .5); }
+.hub-pin:hover .hub-pin-dot { transform: scale(1.08); }
+.hub-pin:focus-visible { outline: none; }
+.hub-pin:focus-visible .hub-pin-dot { outline: 3px solid #fff; outline-offset: 2px; }
+.hub-pin-on .hub-pin-dot { background: var(--pin); color: #10131a; border-color: #fff; transform: scale(1.12); }
+.hub-pin-on .hub-pin-name { background: var(--pin); color: #10131a; border-color: #fff; }
+
+/* ---------- the place card and the list of places */
+.hub-card, .hub-list {
+  position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; max-height: min(58%, 520px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  background: var(--nks-paper); color: var(--nks-ink); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 40px rgba(0, 0, 0, .35);
+  padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+}
+.hub-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(17, 19, 24, .1); color: inherit; font-size: 24px; line-height: 1; }
+.hub-eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #55575e; padding-right: 44px; }   /* (a grey colour, not opacity: opacity multiplied with the Pre-alpha chip's own colours and left it at 3:1) */
+.hub-card-title { margin: 2px 0 0; font-size: 24px; line-height: 1.15; letter-spacing: -.015em; font-weight: 780; padding-right: 44px; }
+.hub-card :focus-visible, .hub-list :focus-visible, .nks-dialog :focus-visible { outline-color: #111318; }   /* (the orange ring is 2.6:1 on the light card and dialogs; the dark ring is 15:1) */
+.hub-card-title:focus, .hub-card-title:focus-visible { outline: none; }   /* (the title takes the focus when the card opens, so a screen reader starts there; it is not a control, no ring) */
+.hub-status { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fff0d2; color: #6b4300; border: 1px solid #f0d7a3; }
+.hub-blurb { margin: 12px 0 0; font-size: 15px; opacity: .86; }
+.hub-facts { margin: 10px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 3px; opacity: .82; }
+.hub-card-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+.hub-go { flex: 1 1 auto; background: var(--nks-accent); color: var(--nks-on-accent); }
+.hub-ghost { background: transparent; border-color: rgba(17, 19, 24, .22); color: var(--nks-ink); }
+.hub-soon { flex: 1; font-size: 14px; opacity: .65; }
+.hub-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 6px; margin: 0; border: 0; border-bottom: 1px solid rgba(17, 19, 24, .1); background: none; color: inherit; font: inherit; text-align: left; min-height: 56px; }
+.hub-row-dot { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--nks-ink); color: #fff; }
+.hub-row-text { display: flex; flex-direction: column; min-width: 0; }
+.hub-row-text b { font-size: 15px; } .hub-row-text small { font-size: 13px; opacity: .65; }
+.hub-list .hub-card-title { margin-bottom: 8px; }
+@media (min-width: 820px) {
+  .hub-card, .hub-list { left: auto; top: 0; right: 0; bottom: 0; width: var(--nks-panel-w); max-height: none; border-radius: 0; box-shadow: -8px 0 40px rgba(0, 0, 0, .35); padding-top: 70px; }
+  .hub-close { top: 14px; right: 14px; }
+}
+
+/* ---------- map controls */
+.hub-controls { position: absolute; z-index: 6; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.hub-roundbtn {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(16, 18, 24, .72); color: #fff; font: 650 22px/1 system-ui, sans-serif;
+  display: grid; place-items: center; padding: 0; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+}
+@media (pointer: coarse), (max-width: 700px) { .hub-roundbtn { background: rgba(16, 18, 24, .86); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.hub-compass { position: relative; font-size: 11px; }
+.hub-compass b { position: absolute; top: 5px; left: 0; right: 0; text-align: center; font-weight: 800; }
+.hub-needle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -3px 0 0 -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 17px solid #ff6a2b; transform-origin: 6px 3px; transform: translateY(2px) rotate(var(--turn, 0deg)); }
+/* the credit line: it wraps before it runs under the round buttons (a 360 px phone), is dark-backed so it reads over the sand-coloured haze, and does not catch a drag */
+.hub-credit {
+  position: absolute; z-index: 4; left: calc(4px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 70px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  margin: 0; padding: 3px 10px 5px 8px; font-size: 12px; line-height: 1.3; opacity: .94; text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+  background: rgba(8, 10, 14, .55); border-radius: 0 8px 0 0; pointer-events: none;   /* (an even dark backing: the legal credit and the two links stay readable over the sand-coloured haze) */
+}
+.hub-credit a, .hub-credit button { pointer-events: auto; }
+.hub-credit a { color: #fff; }
+.hub-linkbtn { background: none; border: 0; color: #fff; text-decoration: underline; font: inherit; padding: 12px 8px; margin: -12px -6px; cursor: pointer; }
+@media (pointer: fine) { .hub-credit .hub-linkbtn { padding: 8px 8px; margin: -8px -6px; } }   /* (a mouse needs no finger-sized area; see market.css for the About link) */
+/* touch targets of 44 px (the bars' own buttons are a little smaller) */
+.hub-root .nks-topbtn { min-height: 44px; min-width: 44px; }
+/* the same line at the foot of the card and of the list (on a phone the sheet covers the one on the map) */
+.hub-card-credit { margin: 16px 0 0; font-size: 12px; opacity: .66; }
+.hub-card-credit a, .hub-linkbtn-dark { color: inherit; }
+.hub-root .nks-hint { bottom: calc(30px + env(safe-area-inset-bottom)); }
+@media (max-width: 820px) {
+  .hub-root .nks-hint { bottom: calc(84px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); transform: none; max-width: calc(100% - 100px); text-align: left; }
+  .hub-controls { bottom: calc(86px + env(safe-area-inset-bottom)); }
+}
+/* the card or the list is open (the page says so: nks-panel-open; nks.css already moves the top bar and puts away the hint and the time button): the buttons
+   make room at the side of a computer screen and step aside on a phone */
+@media (min-width: 820px) { .nks-panel-open .hub-controls { right: calc(var(--nks-panel-w) + 14px + env(safe-area-inset-right)); } }
+@media (max-width: 819px) { .nks-panel-open .hub-controls { display: none; } }
+/* short screens (a phone on its side): the buttons sit lower and the card does not hide the whole map */
+@media (max-height: 520px) { .hub-controls { bottom: calc(66px + env(safe-area-inset-bottom)); } .hub-root .nks-hint { bottom: calc(14px + env(safe-area-inset-bottom)); } }
+
+/* ---------- street and river names (hub.js lays them along the streets; they never catch a touch) */
+.hub-labels { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.hub-label {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; white-space: nowrap; will-change: transform, opacity;
+  font: 600 11.5px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #fff; letter-spacing: .01em;
+  text-shadow: 0 0 2px rgba(8, 10, 14, .95), 0 0 4px rgba(8, 10, 14, .85), 0 1px 2px rgba(8, 10, 14, .9);
+}
+.hub-label-main { font-size: 12.5px; font-weight: 700; }
+.hub-label-water { font-style: italic; font-weight: 500; font-size: 13px; letter-spacing: .2em; color: #d3e8ff; }
+.hub-fallback { position: absolute; inset: 0; padding: 80px 24px; background: var(--nks-night); display: grid; gap: 12px; align-content: start; justify-items: start; }
+
+/* ---------- places for the layers that are added to the map (sponsors, the live layer, business names): a strip under the top bar, a row of buttons above the foot,
+   and a third panel (the sheet) that shares the card's look. The slots do not catch touches; what a layer puts in them does. */
+.hub-ext-top { position: absolute; z-index: 7; left: 0; right: 0; top: calc(60px + env(safe-area-inset-top)); display: flex; justify-content: center; padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); pointer-events: none; }
+.hub-ext-top > *, .hub-ext-bottom > * { pointer-events: auto; }
+.hub-ext-bottom { position: absolute; z-index: 7; left: calc(12px + env(safe-area-inset-left)); right: calc(70px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; pointer-events: none; }
+@media (max-width: 819px) { .hub-sheet { max-height: min(80%, 660px); } }
+/* the Close button of a sheet: an absolute button inside a zero-height strip that sticks to the top of the scrolling panel (its offsets are the same 8 px / 14 px from the corner as the card's) */
+.hub-sheet-closewrap { position: sticky; top: 0; height: 0; z-index: 3; }   /* (a sticky box is held inside the panel's padding already: 0 keeps it where it starts) */
+.hub-sheet-closewrap .hub-close { top: -10px; right: -10px; }
+@media (min-width: 820px) { .hub-sheet-closewrap .hub-close { top: -56px; right: -4px; } }
+.hub-placesbtn[hidden] { display: none; }
+.hub-clockchip { position: absolute; z-index: 8; left: calc(12px + env(safe-area-inset-left)); bottom: calc(52px + env(safe-area-inset-bottom)); margin: 0; padding: 2px 8px; border-radius: 999px; background: #ffd98a; color: #3a2a00; font: 700 11.5px/1.3 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; pointer-events: none; }
+@media (min-width: 820px) {
+  .hub-ext-bottom { left: 220px; right: 220px; bottom: calc(22px + env(safe-area-inset-bottom)); justify-content: center; }
+  .nks-panel-open .hub-ext-top, .nks-panel-open .hub-ext-bottom { right: calc(var(--nks-panel-w) + 14px); }
+  .nks-panel-open .hub-ext-top { left: 0; }
+}
+@media (max-width: 819px) { .nks-panel-open .hub-ext-top, .nks-panel-open .hub-ext-bottom { display: none; } }

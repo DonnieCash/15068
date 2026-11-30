@@ -1,0 +1,12 @@
+{
+  "brand": "NK15068",
+  "tagline": "New Kensington, PA",
+  "operator": "NK15068, an independent local guide published by the GitHub account DonnieCash",
+  "contactEmail": "",
+  "contactUrl": "https://github.com/DonnieCash/15068/issues/new?template=correction.yml",
+  "domain": "https://nk15068.com",
+  "timezone": "America/New_York",
+  "tip": { "url": "", "label": "Buy me a coffee" },
+  "terms": "legal/terms.html",
+  "privacy": "legal/privacy.html"
+}

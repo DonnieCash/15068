@@ -1,0 +1,56 @@
+{
+    "feeds":  {
+                  "json":  {
+                               "enabled":  true
+                           },
+                  "site":  {
+                               "enabled":  true,
+                               "board":  "site-board.json",
+                               "everySeconds":  900,
+                               "hide":  [
+                                            "site-news-202608-prt-proposes-new-new-kensingto-7dbf49",
+                                            "site-news-202604-fridays-on-fifth-returns-with-c159a5",
+                                            "site-news-202512-lower-burrell-tractor-supply-p-f30482",
+                                            "site-news-202502-westmoreland-transit-updates-r-d5cdfd",
+                                            "site-news-202509-new-kensington-fire-companies-b160c9"
+                                        ]
+                           },
+                  "pets":  {
+                               "enabled":  true,
+                               "api":  false,
+                               "boardUrl":  "",
+                               "streetsUrl":  "../../data/streets.json",
+                               "placesUrl":  "../../data/places.json",
+                               "listingBase":  "../../lost-pets/",
+                               "everySeconds":  300
+                           },
+                  "sheet":  {
+                                "enabled":  false,
+                                "url":  ""
+                            },
+                  "nws":  {
+                              "enabled":  false,
+                              "point":  [
+                                            40.5698,
+                                            -79.7648
+                                        ],
+                              "everySeconds":  300
+                          },
+                  "usgs":  {
+                               "enabled":  false,
+                               "site":  "03049500",
+                               "everySeconds":  600,
+                               "high":  {
+                                            "cfs":  60000,
+                                            "ft":  null
+                                        }
+                           },
+                  "desk":  {
+                               "enabled":  false,
+                               "url":  "/desk/v1/events.json",
+                               "everySeconds":  60
+                           }
+              },
+    "demo":  false,
+    "preview":  "Pre-alpha"
+}

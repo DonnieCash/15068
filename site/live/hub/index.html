@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page for the live site (nk15068.com/live/hub/). tools/Stage-Launch.ps1.txt copies this file over index.html in the pack. The policy below lets the page load only what it needs:
+     its own files, the 3D library (jsDelivr), the weather and river feeds, the site's public GitHub issues (lost pets), a published Google Sheet, and Cloudflare's own analytics beacon if the host adds it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.160.0/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.weather.gov https://waterservices.usgs.gov https://api.github.com https://docs.google.com https://*.googleusercontent.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NK15068: New Kensington in 3D (pre-alpha)</title>
+<meta name="description" content="A 3D map of New Kensington and Arnold, Pennsylvania, made from open data. News briefs and events from the NK15068 site are placed on it. Weather, river and lost-pet feeds are not connected yet. Pre-alpha.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NK15068">
+<meta property="og:title" content="NK15068: New Kensington in 3D (pre-alpha)">
+<meta property="og:description" content="A 3D map of New Kensington and Arnold, PA, from open data, with news briefs and events from the NK15068 site placed on it. Pre-alpha: weather, river and lost-pet feeds are not connected yet.">
+<meta property="og:url" content="https://nk15068.com/live/hub/">
+<meta property="og:image" content="https://nk15068.com/live/hub/og/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A 3D map of New Kensington and Arnold, Pennsylvania, seen from above, with the Allegheny River on the left.">
+<meta name="twitter:image:alt" content="A 3D map of New Kensington and Arnold, Pennsylvania, seen from above, with the Allegheny River on the left.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230c0e12%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277%27 fill=%27%23ff6a2b%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0c0e12">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="../framework/nks.css">
+<link rel="stylesheet" href="hub.css">
+<style>html,body{margin:0;height:100%;background:#0c0e12;overflow:hidden}</style>
+</head>
+<body>
+<div id="nks-hub" data-data="data/" data-places="places.live.json" data-home="../../?guide=1" data-home-label="The NK15068 guide: news, calendar, lost pets and more"><p style="margin:0;padding:96px 24px 0;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;text-align:center">Opening the map...<br><span style="font-size:14px;opacity:.85">If nothing appears within a minute, your connection or browser may be blocking the 3D library. <a href="../../?guide=1" style="color:#ffb48f">Go to the NK15068 guide</a>.</span></p></div>
+<noscript><p style="color:#fff;font:16px system-ui;padding:24px">This map needs JavaScript. The rest of NK15068 works without it: <a href="../../?guide=1" style="color:#fff">go to the guide</a>.</p></noscript>
+<script type="module" src="hub.js"></script>
+</body>
+</html>

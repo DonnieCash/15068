@@ -1,0 +1,21 @@
+/* NK15068 the numbers at their place (the civic layer): the pins at the police stations and the card with the site's crime numbers */
+.cv-pins { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.cv-pin { position: absolute; left: 0; top: 0; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 2px solid #ffffff; background: #1d2a44; color: #ffffff; display: grid; place-items: center; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); will-change: transform; }
+.cv-pin[hidden] { display: none; }
+.cv-pin svg { display: block; }
+.cv-sub { margin: 6px 0 0; font-size: 14px; color: #44464d; line-height: 1.4; }
+.cv-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.cv-tab { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid rgba(17, 19, 24, .3); background: transparent; color: inherit; font: 650 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+.cv-tab[aria-pressed="true"] { background: var(--nks-ink, #111318); color: #ffffff; border-color: transparent; }
+.cv-lead { margin: 14px 0 0; font-size: 15px; line-height: 1.4; }
+.cv-table { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.cv-table caption { text-align: left; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #55575e; padding: 0 0 6px; }
+.cv-table th, .cv-table td { padding: 8px 6px; border-bottom: 1px solid rgba(17, 19, 24, .14); text-align: right; }
+.cv-table th:first-child { text-align: left; }
+.cv-table thead th { font-size: 12.5px; font-weight: 700; color: #44464d; }
+.cv-table tbody th { font-weight: 700; }
+.cv-note { margin: 10px 0 0; font-size: 13.5px; line-height: 1.4; color: #33353b; }
+.cv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.cv-btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1.5px solid transparent; background: var(--nks-ink, #111318); color: #ffffff; font: 700 15px/1.2 system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.cv-btn-line { background: transparent; color: var(--nks-ink, #111318); border-color: rgba(17, 19, 24, .3); }
+.cv-fine { margin: 12px 0 0; font-size: 12.5px; color: #55575e; line-height: 1.4; }

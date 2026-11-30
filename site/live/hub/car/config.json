@@ -1,0 +1,15 @@
+{
+    "enabled":  true,
+    "sponsor":  {
+                    "name":  "FMG",
+                    "full":  "Fields Mobility Group",
+                    "logo":  "fmg-wordmark.png",
+                    "icon":  "fmg-mark.png",
+                    "url":  "https://fieldsmobilitygroup.com/"
+                },
+    "streets":  [
+                    "Fifth Avenue",
+                    "5th Avenue"
+                ],
+    "kmh":  28
+}

@@ -1,0 +1,123 @@
+NK15068 MAP DATA: WHAT THE FILES IN THIS FOLDER ARE, AND UNDER WHICH LICENCES
+
+Last updated 2026-11-29. Plain text.
+
+
+WHAT IS HERE
+
+  buildings.bin   outlines, heights and roof shapes of the buildings
+  roads.bin       streets, street names and bridges
+  rails.json      railway lines
+  terrain.bin     the shape of the ground (an 8 metre grid)
+  ground.png      land cover painted on the ground (4 metre cells)
+  trees.bin       tree positions and sizes
+  pois.json       names, kinds and addresses of businesses, schools,
+                  churches and public places
+  meta.json       what each file holds, the credit line and the licence line
+
+They are small extracts made for the NK15068 3D map of New Kensington,
+Pennsylvania. Positions are in metres on a local grid (x east, y north)
+counted from longitude -79.762, latitude 40.5675 (UTM zone 17N, NAD83).
+
+
+WHERE THE DATA COMES FROM, AND THE LICENCES
+
+1. OpenStreetMap
+   Streets, street names, railways and some building outlines.
+   Credit:   (c) OpenStreetMap contributors
+   Licence:  Open Database Licence (ODbL) 1.0
+             https://opendatacommons.org/licenses/odbl/1-0/
+             https://www.openstreetmap.org/copyright
+
+2. Overture Maps Foundation, buildings theme
+   Most of the building outlines. Overture publishes the buildings theme
+   under the ODbL 1.0 and gathers it from several sources. This extract does
+   not record which source each outline came from, so all of these apply
+   (licences as listed on Overture's attribution page, checked 2026-11-29):
+     - OpenStreetMap contributors ............ ODbL 1.0
+     - Microsoft, Global ML Building Footprints  ODbL 1.0
+     - Esri Community Maps contributors ...... CC BY 4.0
+     - Google Open Buildings ................. CC BY 4.0
+   Credit:   Overture Maps Foundation; (c) OpenStreetMap contributors;
+             Esri Community Maps contributors; Google Open Buildings;
+             Microsoft.
+   CC BY 4.0:  https://creativecommons.org/licenses/by/4.0/
+   Changes were made: the outlines were simplified, joined with lidar
+   heights and moved into the map's local metres.
+   https://docs.overturemaps.org/attribution/
+
+3. Overture Maps Foundation, places theme (pois.json)
+   Names, kinds and addresses of businesses and public places. Overture
+   gathers places from several providers. Its attribution page lists their
+   licences: most are CDLA-Permissive-2.0 (for example Meta and Microsoft,
+   credited as "Data from <provider>"), Foursquare is Apache 2.0 and
+   AllThePlaces is CC0 1.0. This extract does not record the provider of
+   each place, so all of these notices apply:
+     - CDLA-Permissive-2.0:  https://cdla.dev/permissive-2-0/
+       The licence asks that its text be made available with data that is
+       shared; it is at that address. It puts no condition on what is made
+       from the data, such as this map.
+     - Foursquare: Copyright 2024 Foursquare Labs, Inc. All rights reserved.
+       Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+       Notice: https://opensource.foursquare.com/places-notice-txt/
+     - AllThePlaces:  CC0 1.0  https://creativecommons.org/public-domain/cc0/
+   Credit:   Overture Maps Foundation, Places, which may include data from
+             Meta, Microsoft, Foursquare and AllThePlaces.
+   This is a snapshot (see "asOf" in pois.json). Businesses open, close and
+   move. A business named here did not ask to be on the map, and nothing
+   here says it supports NK15068. If a name or an address is wrong, or you
+   would like it removed, use the contact link on the Terms page.
+
+4. U.S. Geological Survey (USGS)
+   Building heights and roof shapes measured from 3DEP lidar, the shape of
+   the ground and the trees, from 3DEP lidar and The National Map.
+   U.S. Government works: public domain.
+   Credit, as a courtesy: U.S. Geological Survey, 3D Elevation Program.
+
+5. U.S. Department of Agriculture (USDA), NAIP aerial imagery, 2022
+   Land cover (water, woodland, grass, asphalt, concrete, gravel) sorted from
+   the imagery.
+   U.S. Government work: public domain.
+   Credit, as a courtesy: USDA Farm Service Agency, NAIP.
+
+
+THE DATABASE IN THIS FOLDER
+
+The files in this folder are a derived database (the ODbL calls it a
+"Derivative Database"): they were made by adapting the data above. They are
+offered to you under the ODbL 1.0. In short, you may copy, share and adapt
+them as long as you
+
+  - credit them: "(c) OpenStreetMap contributors" and "Overture Maps
+    Foundation", and keep the notices in this file;
+  - if you publicly use an adapted version of this database, offer your
+    adapted database under the ODbL too; and
+  - keep it open: if you pass it on, do not add technical limits unless you
+    also pass on a copy without them.
+
+The pictures the map draws, and the 3D map itself, are works produced from
+this database. The credit line on the map and its Details dialog are the
+notice the ODbL asks for.
+
+This is a summary, not the licence. The licence text is at
+https://opendatacommons.org/licenses/odbl/1-0/ and is what applies.
+
+
+A CREDIT LINE FOR REUSE
+
+  Map data (c) OpenStreetMap contributors, Overture Maps Foundation, USGS,
+  USDA.
+
+
+WHAT IS NOT HERE
+
+Parcel and tax records and photographs are not in these files. The names in
+the places file are business, school and place names from open data; a few
+may be the names of sole traders. Tell us and we will remove one.
+
+Heights and roof shapes are measured from lidar where the lidar saw the
+building and estimated where it did not, so they are close, not exact.
+Colours, windows and many trees are generic.
+
+The data is provided as is, with no warranty. See the Terms page for the
+rest.

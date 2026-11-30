@@ -1,0 +1,61 @@
+{
+    "live":  true,
+    "timezone":  "America/New_York",
+    "pay":  {
+                "flag":  {
+                             "url":  "",
+                             "price":  1,
+                             "days":  30
+                         },
+                "sponsor":  {
+                                "url":  "",
+                                "price":  5,
+                                "minutes":  60
+                            },
+                "refParam":  ""
+            },
+    "fulfilment":  "We review every spot and every hour before it goes live.",
+    "sale":  {
+                 "label":  ""
+             },
+    "promo":  {
+                  "note":  "Cyber Monday: send NK15068 a good idea for the town. A good one gets a code for a free hour on the billboard and the ticker.",
+                  "short":  "Free with a code",
+                  "code":  true
+              },
+    "dataUrl":  "",
+    "desk":  {
+                 "enabled":  false,
+                 "url":  "/desk/v1/claims.json",
+                 "payHosts":  [
+                                  "buy.stripe.com",
+                                  "donate.stripe.com",
+                                  "buymeacoffee.com",
+                                  "www.buymeacoffee.com",
+                                  "ko-fi.com",
+                                  "paypal.com",
+                                  "www.paypal.com",
+                                  "paypal.me",
+                                  "cash.app",
+                                  "venmo.com",
+                                  "account.venmo.com",
+                                  "square.link",
+                                  "checkout.square.site"
+                              ]
+             },
+    "refreshSeconds":  120,
+    "hours":  {
+                  "fromHour":  8,
+                  "toHour":  24,
+                  "days":  7,
+                  "firstDay":  "2026-11-30",
+                  "leadMinutes":  30
+              },
+    "grid":  {
+                 "size":  200,
+                 "x0":  -1400,
+                 "y1":  3900,
+                 "edge":  500
+             },
+    "billboard":  null
+}

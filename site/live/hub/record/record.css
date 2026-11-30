@@ -1,0 +1,82 @@
+/* NK15068 Record: the markers of the police blotter and of the serious crashes, and their sheet.
+   The markers are small squares in quiet colours, unlike the round pins of the live layer: nothing here is happening now. The sheet has the look of the map's own cards. */
+
+/* ---------- markers: a 44 x 54 px tap box, a 32 px square, the bottom of the stem is the spot */
+.rec-pins { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.rec-pin {
+  --pin: #c9d3e3; position: absolute; left: 0; top: 0; margin: -54px 0 0 -22px; width: 44px; height: 54px; padding: 0; border: 0; background: none; color: #fff; pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; transform: translate(-100px, -100px); will-change: transform; font: inherit;
+}
+.rec-pin-dot {
+  position: relative; width: 32px; height: 32px; margin-top: 8px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center; background: rgba(22, 27, 36, .95); color: var(--pin);
+  border: 2px solid var(--pin); box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+}
+.rec-pin-stem { display: block; width: 2px; height: 12px; background: var(--pin); box-shadow: 0 0 3px rgba(0, 0, 0, .5); }
+.rec-pin-crash { --pin: #f0c069; }
+.rec-pin-fatal .rec-pin-dot { background: #f4f1ea; color: #1b1e25; border-color: #1b1e25; box-shadow: 0 0 0 2px #f4f1ea, 0 2px 8px rgba(0, 0, 0, .45); }   /* (a crash that killed someone: the same marker, light instead of dark) */
+.rec-pin-fatal .rec-pin-stem { background: #f4f1ea; }
+.rec-pin-on { z-index: 3; }
+.rec-pin-on .rec-pin-dot { background: var(--pin); color: #10131a; border-color: #fff; transform: scale(1.14); }
+.rec-pin-fatal.rec-pin-on .rec-pin-dot { background: #1b1e25; color: #f4f1ea; border-color: #fff; }
+.rec-pin:focus-visible { outline: none; }
+.rec-pin:focus-visible .rec-pin-dot { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #10131a; }   /* (a white ring with a dark one round it: seen on light ground and on dark) */
+.rec-pin-count {
+  position: absolute; top: -9px; right: -11px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #fff; color: #10131a; border: 2px solid #10131a;
+  font: 800 12px/18px system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-style: normal; text-align: center; pointer-events: none;
+}
+
+/* ---------- the button in the top bar (only when the live layer is not there to carry the way in) */
+.rec-topbtn { gap: 6px; padding: 0 14px 0 11px; }
+@media (max-width: 339px) { .rec-toptext { display: none; } .rec-topbtn { padding: 0; width: 44px; } }
+
+/* ---------- the sheet. The panel does not scroll, its body does, so the round close button stays in view; on a phone the sheet is kept low, so the markers stay in view above it */
+.hub-sheet.rec-open { display: flex; flex-direction: column; overflow: hidden; }
+.hub-sheet.rec-open .rec-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.hub-sheet.rec-open .hub-close { z-index: 3; }
+@media (min-width: 820px) { .hub-sheet.rec-open { max-height: none; } }
+@media (max-width: 819px) { .hub-sheet.rec-open { max-height: min(56%, 520px); } }
+.rec-sheet { display: block; }
+.rec-tag { margin-left: 6px; padding: 1px 9px; border-radius: 999px; background: #e6e9ef; color: #2b3240; border: 1px solid #c3c9d4; font-size: 11px; letter-spacing: .04em; }
+.rec-back { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; margin: -6px 0 2px -8px; padding: 0 14px 0 8px; border: 0; border-radius: 999px; background: none; color: inherit; font: 650 14px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.rec-back-arrow { font-size: 22px; line-height: 1; transform: translateY(-1px); }
+.rec-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.rec-lead { margin: 12px 0 0; font-size: 14px; opacity: .88; }
+.rec-filters { display: grid; gap: 8px; margin: 12px 0 2px; }
+.rec-frow { display: flex; flex-wrap: wrap; gap: 8px; }
+/* (a phone: each row of chips is one line that slides sideways, so the first entries of the list are in view without scrolling down) */
+@media (max-width: 819px) { .rec-frow { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; } .rec-frow::-webkit-scrollbar { display: none; } .rec-frow .rec-f { flex: none; } }
+.rec-f { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(17, 19, 24, .22); background: #fff; color: var(--nks-ink); font: 650 14px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.rec-f[aria-pressed="true"] { background: var(--nks-ink); color: var(--nks-paper); border-color: var(--nks-ink); }
+.rec-year { margin: 16px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #55575e; }
+.rec-row { text-align: left; cursor: pointer; }
+.rec-row .hub-row-text { flex: 1 1 auto; }
+.rec-row .hub-row-text b { overflow-wrap: anywhere; line-height: 1.25; }
+.rec-kind { color: #fff; border-radius: 10px; }
+.rec-kind-incident { background: #3a4558; }
+.rec-kind-crash { background: #8a5d0c; }
+.rec-kind-fatal { background: #1b1e25; }
+.rec-empty { margin: 14px 0 0; font-size: 15px; font-weight: 650; }
+.rec-fine { margin: 8px 0 0; font-size: 13px; opacity: .8; }
+.rec-muted { opacity: .65; }
+.rec-status { opacity: .7; }
+.rec-911 { margin: 14px 0 0; padding: 9px 12px; border-radius: 10px; background: #eef0f4; color: #232936; border: 1px solid #cfd4dd; font-size: 13.5px; font-weight: 650; }
+.rec-911-small { font-size: 13px; font-weight: 600; }
+.rec-where { margin: 6px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.rec-when { margin: 4px 0 0; font-size: 15px; font-weight: 650; opacity: .82; }
+.rec-nopin { font-weight: 650; opacity: 1; }
+.rec-summary { margin: 12px 0 0; font-size: 15px; }
+.rec-source { margin: 12px 0 0; font-size: 14px; opacity: .86; }
+.rec-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 650; text-decoration: underline; overflow-wrap: anywhere; }
+.rec-readbtn { margin-top: 8px; background: var(--nks-ink); color: var(--nks-paper); text-decoration: none; padding: 0 18px; white-space: normal; text-align: center; height: auto; min-height: 48px; }
+.rec-again { margin-top: 10px; }
+.rec-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; font-size: 14px; }
+.rec-facts dt { opacity: .66; }
+.rec-facts dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+.rec-spot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 6px 6px 6px 14px; border-radius: 14px; background: #e6e9ef; border: 1px solid #c3c9d4; color: #232936; font-size: 14px; font-weight: 650; }
+.rec-spot-clear { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(35, 41, 54, .35); background: #fff; color: inherit; font: 650 13.5px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.rec-table { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 13.5px; }
+.rec-table caption { text-align: left; font-size: 13px; opacity: .8; padding-bottom: 6px; }
+.rec-table th, .rec-table td { padding: 6px 4px; border-bottom: 1px solid rgba(17, 19, 24, .12); text-align: right; }
+.rec-table th:first-child { text-align: left; }
+.rec-table thead th { font-size: 12px; font-weight: 700; opacity: .7; }
+.rec-sheet :focus-visible { outline: 3px solid #111318; outline-offset: 2px; }
