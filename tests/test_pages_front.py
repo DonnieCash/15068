@@ -80,7 +80,7 @@ class FrontDoor(unittest.TestCase):
     def test_links_are_relative_so_any_base_path_works(self):
         self.assertNotIn('href="/', self.t)
         js = PF.forward_js()
-        self.assertNotIn('"/', js.replace('"#five"', ""))
+        self.assertNotIn('"/', js)
         self.assertIn('"live/hub/"', js)
         self.assertIn('"front/"', js)
 
@@ -126,11 +126,11 @@ class ForwardingScript(unittest.TestCase):
         ("guide, bare", "?guide", "", {}, "front/", {}),
         ("guide among others", "?a=1&guide=1", "", {}, "front/", {}),
         ("guide keeps a hash", "?guide=1", "#pets-box", {}, "front/#pets-box", {}),
-        ("not the guide: a longer name", "?guidebook=1", "", {"nk-seen-five": "1"}, "live/hub/?guidebook=1", {"nk-seen-five": "1"}),
-        ("first visit", "", "", {}, "live/hub/#five", {"nk-seen-five": "1"}),
-        ("second visit", "", "", {"nk-seen-five": "1"}, "live/hub/", {"nk-seen-five": "1"}),
-        ("first visit keeps the query", "?ref=x", "", {}, "live/hub/?ref=x#five", {"nk-seen-five": "1"}),
-        ("a hash goes on to the map and is not the first-visit path", "", "#five", {}, "live/hub/#five", {}),
+        ("not the guide: a longer name", "?guidebook=1", "", {}, "live/hub/?guidebook=1", {}),
+        ("a first visit goes straight to the map, and nothing is stored", "", "", {}, "live/hub/", {}),
+        ("a later visit is the same, and what the site has stored is left alone", "", "", {"nk-theme": "dark"}, "live/hub/", {"nk-theme": "dark"}),
+        ("the query goes on to the map", "?ref=x", "", {}, "live/hub/?ref=x", {}),
+        ("the invitation's own address still opens it", "", "#five", {}, "live/hub/#five", {}),
         ("any other hash", "", "#something", {}, "live/hub/#something", {}),
         ("hash with a query", "?ref=x", "#something", {}, "live/hub/?ref=x#something", {}),
         ("storage unreadable", "", "", "throws-get", "live/hub/", {}),
@@ -209,17 +209,14 @@ class GuideFrontPage(unittest.TestCase):
         self.assertIn('<a class="go" href="/front/">Front page ›</a>', nf)
         self.assertIn('<a class="nameplate" href="/front/">', nf)
 
-    def test_privacy_lists_the_front_doors_key_and_forget_removes_every_nk_key(self):
-        self.assertEqual(PF.SEEN_KEY, "nk-seen-five")
-        p = html_of(self.out, "/privacy/")
-        self.assertIn("<li><code>nk-seen-five</code>: that you have seen the five-minute invitation once, so it does "
-                      "not open every time.</li>", p)
-        # "Forget my settings" removes every nk- item from local and session storage, so this one goes too
-        app = (self.out / "assets/app.js").read_text(encoding="utf-8")
-        forget = app[app.index("/privacy/ : Forget my settings"):]
-        self.assertIn('[S.local, S.session].forEach((st) => st.keys().filter((k) => k.startsWith("nk-")).forEach((k) => st.del(k)));',
-                      forget[:900])
-        self.assertTrue(PF.SEEN_KEY.startswith("nk-"))
+    def test_the_front_door_keeps_nothing_on_the_device(self):
+        """It forwards and stores nothing, so /privacy/ has no entry of its own for it. (Its first version remembered
+        a first visit under nk-seen-five, to open the map's five-minute invitation once.)"""
+        door = html_of(self.out, "/")
+        for word in ("localStorage", "sessionStorage", "document.cookie", "nk-seen-five", "#five"):
+            self.assertNotIn(word, door)
+        self.assertNotIn("nk-seen-five", html_of(self.out, "/privacy/"))
+        self.assertFalse(hasattr(PF, "SEEN_KEY"))
 
 
 if __name__ == "__main__":

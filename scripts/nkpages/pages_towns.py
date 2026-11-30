@@ -1157,7 +1157,6 @@ LOCAL_KEYS = [
     ("nk-seen-pets", "when you last looked at the lost and found board, so new listings can be marked"),
     ("nk-seen-news", "which news briefs you&rsquo;ve seen, so new ones can be marked &ldquo;New to you&rdquo;"),
     ("nk-checklist", "which steps you ticked on the lost-pet checklist"),
-    ("nk-seen-five", "that you have seen the five-minute invitation once, so it does not open every time"),
 ]
 SESSION_KEYS = [
     ("nk-visit-prev", "the time of your previous visit, kept only until you close the tab"),

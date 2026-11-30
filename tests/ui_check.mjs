@@ -395,7 +395,7 @@ if (want(20)) {
   await ctx.close();
 }
 
-// 21 — the front door: "/" forwards to the live map (first visit: its five-minute invitation), /?guide to the guide's front page
+// 21 — the front door: "/" forwards to the live map (the same on a first visit and on any later one), /?guide to the guide's front page
 if (want(21)) {
   const ctx = await context(P);
   await ctx.route(/\/live\/hub\//, (r) => r.fulfill({ contentType: "text/html", body: "<title>map</title>" })); // only the address matters here
@@ -408,8 +408,10 @@ if (want(21)) {
     return u.pathname + u.search + u.hash;
   };
   const first = await go(`${BASE}/`), again = await go(`${BASE}/`), guide = await go(`${BASE}/?guide=1`), hash = await go(`${BASE}/#something`);
-  check(21, first === "/live/hub/#five", `/ first visit -> ${first}`);
+  const five = await go(`${BASE}/#five`);
+  check(21, first === "/live/hub/", `/ first visit -> ${first}`);
   check(21, again === "/live/hub/", `/ second visit -> ${again}`);
+  check(21, five === "/live/hub/#five", `/#five -> ${five}`);
   check(21, guide === "/front/", `/?guide=1 -> ${guide}`);
   check(21, hash === "/live/hub/#something", `/#something -> ${hash}`);
   await ctx.close();

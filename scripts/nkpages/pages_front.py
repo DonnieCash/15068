@@ -5,29 +5,29 @@ and a script in the head forwards at once (location.replace, so Back does not re
 
     /?guide=...        -> front/            the guide's own front page (the map's arrow sends /?guide=1)
     /#map, /#news ...  -> map/, news/ ...   the old one-page anchors, kept (shell.LEGACY_ANCHORS)
-    /#anything         -> live/hub/#anything
-    /                  -> live/hub/#five    the first time in a browser (remembered under nk-seen-five), else live/hub/
+    /#anything         -> live/hub/#anything   (so /#five still opens the map's five-minute invitation)
+    /                  -> live/hub/
 
-A query string goes on to the map as it came. All links are relative, so the page works under any base_path. The live
-map is site/live/ (placed whole, never generated); the guide's front page is /front/ (pages_home.home).
+A query string goes on to the map as it came. The page keeps nothing on the device and opens nothing on the map by
+itself. (Its first version sent a first visit to the five-minute invitation and remembered that under nk-seen-five;
+that was taken out before it went live: the invitation read as an offer on sale, with nowhere to send it.)
+All links are relative, so the page works under any base_path. The live map is site/live/ (placed whole, never
+generated); the guide's front page is /front/ (pages_home.home).
 """
 from .fmt import esc
 from .shell import BANNER, LEGACY_ANCHORS, site_url
 
-SEEN_KEY = "nk-seen-five"  # listed on /privacy/ (pages_towns.LOCAL_KEYS); "Forget my settings" removes every nk- key
 OG_IMAGE = "/live/hub/og/og-image.jpg"  # the map's own share picture (1200 x 630)
 OG_ALT = ("A 3D map of New Kensington and Arnold, Pennsylvania, seen from above, with the Allegheny River on the left.")
 LINK_MAP = "Open the live map"
 LINK_GUIDE = "The guide: news, calendar, lost pets, phone numbers"
 
-# no template engine and no braces to escape: the two %(...)s slots are filled below
+# no template engine and no braces to escape: the %(legacy)s slot is filled below
 FORWARD_JS = (
     '(function(){var L=location,h=L.hash,q=L.search,old={%(legacy)s},to;'
     'if(Object.prototype.hasOwnProperty.call(old,h.slice(1)))to=old[h.slice(1)];'
     'else if(/[?&]guide(=|&|$)/.test(q))to="front/"+h;'
-    'else{to="live/hub/"+q+h;'
-    'if(!h){try{if(!localStorage.getItem("%(key)s")){localStorage.setItem("%(key)s","1");to="live/hub/"+q+"#five"}}'
-    'catch(e){}}}'
+    'else to="live/hub/"+q+h;'
     'L.replace(to)})();'
 )
 
@@ -46,7 +46,7 @@ STYLE = (
 
 def forward_js():
     legacy = ",".join(f'{k}:"{v}"' for k, v in LEGACY_ANCHORS.items())
-    return FORWARD_JS % {"legacy": legacy, "key": SEEN_KEY}
+    return FORWARD_JS % {"legacy": legacy}
 
 
 def front_door(D, R):
