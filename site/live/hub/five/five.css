@@ -1,0 +1,28 @@
+/* NK15068 "Your town. Your five minutes." (the five layer): the button in the top bar and the invitation sheet */
+/* (the framework paints every top button dark with "important" on small screens: this one keeps the accent colour there too) */
+.hub-root .nks-topbtn.fv-topbtn { background: var(--nks-accent, #ff6a2b) !important; color: var(--nks-on-accent, #111318); font-weight: 800; border-color: transparent; white-space: nowrap; }
+.fv-top-short { display: none; }
+@media (max-width: 560px) { .fv-top-long { display: none; } .fv-top-short { display: inline; } }
+
+.fv-lead { margin: 10px 0 0; font-size: 16px; line-height: 1.4; }
+.fv-lead b { font-weight: 800; }
+.fv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.fv-chips { margin-top: 8px; }
+.fv-chip { min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 1.5px solid rgba(17, 19, 24, .28); background: transparent; color: inherit; font: 600 13.5px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.fv-label { display: block; margin: 16px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #55575e; }
+.fv-area, .fv-input, .fv-out { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(17, 19, 24, .3); background: #fff; color: #111318; font: 400 16px/1.35 system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.fv-input { min-height: 48px; }
+.fv-out { background: #e6e4df; font: 400 14px/1.4 ui-monospace, Consolas, monospace; margin-top: 10px; }
+.fv-hint { margin: 6px 0 0; font-size: 12.5px; color: #55575e; }
+.fv-err { margin: 10px 0 0; color: #9c1616; font-weight: 650; font-size: 14px; }
+.fv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.fv-btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1.5px solid transparent; font: 700 15px/1.2 system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.fv-btn-go { background: var(--nks-ink, #111318); color: #fff; }
+.fv-btn-line { background: transparent; color: var(--nks-ink, #111318); border-color: rgba(17, 19, 24, .3); }
+.fv-h3 { margin: 20px 0 0; font-size: 18px; line-height: 1.2; font-weight: 780; }
+.fv-ref { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: #e6e4df; font: 700 17px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .04em; overflow-wrap: anywhere; }
+.fv-status { margin: 8px 0 0; min-height: 1.2em; font-size: 14px; font-weight: 650; }
+.fv-how { margin: 18px 0 0; padding: 12px 14px 12px 34px; border-radius: 12px; background: #fff0d2; color: #4d3200; font-size: 14px; line-height: 1.4; }
+.fv-how li + li { margin-top: 5px; }
+.fv-fine { margin: 12px 0 0; font-size: 12.5px; color: #55575e; line-height: 1.4; }
+.fv-fine a { color: inherit; }

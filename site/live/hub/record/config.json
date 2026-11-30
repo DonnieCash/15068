@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "dataUrl": "../../../data/safety.json",
+  "everySeconds": 3600,
+  "blotter": { "enabled": true, "months": 24 },
+  "crashes": { "enabled": true, "sinceYear": 2020 }
+}
