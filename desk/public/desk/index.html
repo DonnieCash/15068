@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>NK15068 Desk</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>NK15068 Desk</h1>
+  <p id="who" class="who"></p>
+  <button type="button" id="signout" class="quiet" hidden>Sign out</button>
+</header>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<main class="wrap">
+
+<section id="loading" class="card">
+  <p>Opening the Desk...</p>
+</section>
+
+<section id="setup" class="card" hidden aria-labelledby="setup-title">
+  <h2 id="setup-title">The Desk is not set up yet</h2>
+  <p>No way to sign in has been set on the server. Open the file README.md of the Desk and follow "One-time setup": the passphrase (DESK_KEY) must be 16 characters or more. Then open this page again.</p>
+  <button type="button" id="setup-again">Try again</button>
+</section>
+
+<section id="gate" class="card" hidden aria-labelledby="gate-title">
+  <h2 id="gate-title">Sign in</h2>
+  <p id="gate-note" class="note"></p>
+  <form id="gate-form" novalidate>
+    <div class="trap" aria-hidden="true">
+      <label for="user">Name</label>
+      <input id="user" name="username" type="text" value="owner" autocomplete="username" tabindex="-1" readonly>
+    </div>
+    <label for="key">Passphrase</label>
+    <input id="key" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+    <p id="gate-problem" class="problem" role="alert"></p>
+    <button type="submit" id="gate-go" class="primary wide">Sign in</button>
+  </form>
+  <p id="gate-access" class="note" hidden>This Desk is opened through Cloudflare Access. Close this page and open the Desk from your Access sign-in.</p>
+</section>
+
+<div id="app" hidden>
+  <nav class="tabs" role="tablist" aria-label="Sections of the Desk">
+    <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true">Live</button>
+    <button type="button" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="false" tabindex="-1">Site board</button>
+    <button type="button" role="tab" id="tab-sponsors" aria-controls="panel-sponsors" aria-selected="false" tabindex="-1">Sponsors</button>
+    <button type="button" role="tab" id="tab-inbox" aria-controls="panel-inbox" aria-selected="false" tabindex="-1">Inbox</button>
+    <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Log</button>
+  </nav>
+
+  <section id="panel-live" role="tabpanel" aria-labelledby="tab-live">
+    <h2>Live on the map</h2>
+    <p id="map-note" class="note"></p>
+    <button type="button" id="item-add" class="primary wide">Add</button>
+
+    <form id="item-form" class="card form" hidden novalidate aria-labelledby="item-form-title">
+      <h3 id="item-form-title">New item</h3>
+      <label for="f-kind">What is it?</label>
+      <select id="f-kind">
+        <option value="incident">Incident (a fire, a crash, a closure)</option>
+        <option value="news">News story</option>
+        <option value="sports">Score</option>
+        <option value="event">Event</option>
+        <option value="notice">Notice</option>
+        <option value="weather">Weather note</option>
+      </select>
+      <label for="f-title">Title</label>
+      <input id="f-title" type="text" maxlength="120" autocomplete="off">
+      <div data-kinds="incident news event notice weather">
+        <label for="f-summary">Summary, in your own words</label>
+        <textarea id="f-summary" rows="3" maxlength="280"></textarea>
+      </div>
+      <label for="f-time">When (Eastern time)</label>
+      <input id="f-time" type="datetime-local">
+      <div data-kinds="incident news event notice weather">
+        <label for="f-place">Place</label>
+        <input id="f-place" type="text" maxlength="100" autocomplete="off">
+        <p class="hint">Two cross streets (Fifth Avenue and 9th Street) or the name of a place. Never a house number.</p>
+      </div>
+      <label for="f-source">Source: who said it</label>
+      <input id="f-source" type="text" maxlength="60" autocomplete="off">
+      <label for="f-link">Link to the source</label>
+      <input id="f-link" type="url" inputmode="url" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
+      <label for="f-verified">Verified</label>
+      <select id="f-verified">
+        <option value="">Not marked</option>
+        <option value="official">Official: straight from an agency</option>
+        <option value="confirmed">Confirmed: you checked it</option>
+        <option value="unverified">Unverified</option>
+      </select>
+      <fieldset data-kinds="sports">
+        <legend>The score</legend>
+        <label for="f-sport">Sport</label>
+        <input id="f-sport" type="text" maxlength="24" autocomplete="off">
+        <label for="f-home">Home team</label>
+        <input id="f-home" type="text" maxlength="40" autocomplete="off">
+        <label for="f-home-score">Home score</label>
+        <input id="f-home-score" type="number" inputmode="numeric" min="0" max="999" step="1">
+        <label for="f-away">Away team</label>
+        <input id="f-away" type="text" maxlength="40" autocomplete="off">
+        <label for="f-away-score">Away score</label>
+        <input id="f-away-score" type="number" inputmode="numeric" min="0" max="999" step="1">
+        <label for="f-period">Period (Q2, Half, Final)</label>
+        <input id="f-period" type="text" maxlength="24" autocomplete="off">
+        <label for="f-venue">Field or gym</label>
+        <input id="f-venue" type="text" maxlength="60" autocomplete="off">
+        <p class="hint">Team names and numbers only. Never a student's name.</p>
+      </fieldset>
+      <details id="f-more">
+        <summary>More</summary>
+        <label for="f-until">Until (when it stops being current)</label>
+        <input id="f-until" type="datetime-local">
+        <label for="f-status">Status</label>
+        <select id="f-status">
+          <option value="">Not set</option>
+          <option value="live">Live</option>
+          <option value="update">Update</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="final">Final</option>
+          <option value="resolved">Resolved (over)</option>
+        </select>
+        <label for="f-lat">Latitude (lat)</label>
+        <input id="f-lat" type="text" inputmode="decimal" maxlength="12" autocomplete="off">
+        <label for="f-lon">Longitude (lon)</label>
+        <input id="f-lon" type="text" inputmode="decimal" maxlength="12" autocomplete="off">
+      </details>
+      <ul id="item-problems" class="problems" role="alert"></ul>
+      <div class="row">
+        <button type="button" id="item-publish" class="primary">Put on the map</button>
+        <button type="button" id="item-draft">Save as draft</button>
+        <button type="button" id="item-close" class="quiet">Close</button>
+      </div>
+    </form>
+
+    <p id="items-note" class="note"></p>
+    <ul id="items" class="list"></ul>
+  </section>
+
+  <section id="panel-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+    <h2>Site board</h2>
+    <p class="note">The saved news briefs and calendar entries of the site. Switch one off and the map stops showing it within a minute.</p>
+    <p id="board-note" class="note"></p>
+    <ul id="board" class="list"></ul>
+    <h3 id="board-gone-title" hidden>Hidden, and not on the board now</h3>
+    <ul id="board-gone" class="list"></ul>
+  </section>
+
+  <section id="panel-sponsors" role="tabpanel" aria-labelledby="tab-sponsors" hidden>
+    <h2>Sponsors and spots</h2>
+    <p class="note">Nothing shows on the map until you approve it. "Hold" keeps the hour or the square reserved and shows none of the words.</p>
+    <button type="button" id="claim-add" class="primary wide">Add from a payment</button>
+
+    <form id="claim-form" class="card form" hidden novalidate aria-labelledby="claim-form-title">
+      <h3 id="claim-form-title">From a payment</h3>
+      <label for="c-type">What was bought?</label>
+      <select id="c-type">
+        <option value="sponsor">A sponsor hour</option>
+        <option value="flag">A map spot</option>
+      </select>
+      <label for="c-ref">The buyer's reference</label>
+      <input id="c-ref" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div data-types="flag">
+        <label for="c-cell">Square (like K12)</label>
+        <input id="c-cell" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </div>
+      <label for="c-start">Starts (Eastern time)</label>
+      <input id="c-start" type="datetime-local">
+      <label for="c-end">Ends (Eastern time)</label>
+      <input id="c-end" type="datetime-local">
+      <p class="hint" data-types="flag">A spot may have no times: it then shows until you change it.</p>
+      <label for="c-name">Name (up to 32 characters)</label>
+      <input id="c-name" type="text" maxlength="32" autocomplete="off">
+      <label for="c-message">Message</label>
+      <input id="c-message" type="text" maxlength="80" autocomplete="off">
+      <label for="c-emoji">Symbol</label>
+      <select id="c-emoji"><option value="">None</option></select>
+      <label for="c-color">Colour</label>
+      <select id="c-color"><option value="">The map's own orange</option></select>
+      <div id="c-color-other-box" hidden>
+        <label for="c-color-other">Another colour, like #1d6fd8</label>
+        <input id="c-color-other" type="text" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <label for="c-url">Link (optional)</label>
+      <input id="c-url" type="url" inputmode="url" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
+      <label for="c-note">Your note (never shown)</label>
+      <textarea id="c-note" rows="2" maxlength="280"></textarea>
+      <label for="c-status">Status</label>
+      <select id="c-status">
+        <option value="pending">Hold (reserved, nothing shown)</option>
+        <option value="approved">Approved (on the map)</option>
+        <option value="removed">Removed</option>
+        <option value="refunded">Refunded</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <ul id="claim-problems" class="problems" role="alert"></ul>
+      <div class="row">
+        <button type="button" id="claim-save" class="primary">Save</button>
+        <button type="button" id="claim-close" class="quiet">Close</button>
+      </div>
+    </form>
+
+    <p id="claims-note" class="note"></p>
+    <ul id="claims" class="list"></ul>
+
+    <form id="links-form" class="card form" novalidate aria-labelledby="links-title">
+      <h3 id="links-title">The three links</h3>
+      <p class="note">Empty means the map says Opens soon.</p>
+      <label for="l-sponsor">Payment page for a sponsor hour</label>
+      <input id="l-sponsor" type="url" inputmode="url" maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
+      <label for="l-flag">Payment page for a map spot</label>
+      <input id="l-flag" type="url" inputmode="url" maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
+      <label for="l-tip">Tip jar</label>
+      <input id="l-tip" type="url" inputmode="url" maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
+      <ul id="links-problems" class="problems" role="alert"></ul>
+      <button type="submit" id="links-save" class="primary wide">Save the links</button>
+    </form>
+  </section>
+
+  <section id="panel-inbox" role="tabpanel" aria-labelledby="tab-inbox" hidden>
+    <h2>Inbox</h2>
+    <p class="note">Messages are deleted after 90 days.</p>
+    <p id="inbox-note" class="note"></p>
+    <ul id="inbox" class="list"></ul>
+  </section>
+
+  <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <h2>Log</h2>
+    <p class="note">The last 100 changes, newest first.</p>
+    <p id="log-note" class="note"></p>
+    <ul id="log" class="list tight"></ul>
+  </section>
+</div>
+
+<noscript><p class="card">The Desk needs JavaScript. Turn it on for this site and open the page again.</p></noscript>
+</main>
+</body>
+</html>

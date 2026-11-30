@@ -1,0 +1,8 @@
+# what "npm install" and "wrangler dev" make
+node_modules/
+.wrangler/
+# a passphrase for trying the Desk on your own computer: never in the repository
+.dev.vars
+.dev.vars.*
+.env
+.env.*
