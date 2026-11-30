@@ -8,7 +8,9 @@ Hosting: nk15068.com is served by Cloudflare Pages (project `nk15068`, productio
 `python3 scripts/build_pages.py`, output `site/`). A push to `main` deploys; every other branch gets a preview
 address; nothing rebuilds on a schedule, and that build has no `--snapshot`. `.github/workflows/pages.yml` also
 publishes to GitHub Pages (daily, with `--snapshot`), but the domain does not point there. Cloudflare Web Analytics is
-switched on for the zone, so its script is on every page: `/privacy/` says so and has to change if that does.
+switched on for the zone, so Cloudflare adds its script to the pages it serves (`/live/` and the map's own privacy and
+terms pages refuse it by their content policy): `/privacy/` says so and has to change if that does. Without a snapshot,
+every page that shows lost-pet listings asks GitHub's API when it opens; `/privacy/` says that too.
 
 ## Layout
 - `site/` — the deployable site. **Pages are generated and committed**: every `index.html`, `404.html`,
@@ -32,10 +34,15 @@ switched on for the zone, so its script is on every page: `/privacy/` says so an
   switches the sponsor car). Replace the whole folder from a
   new build, and put the current claims.json back when you do. Settings corrected by hand on 2026-11-30 with the
   owner's leave (each file then differs from its MANIFEST.txt line; a new pack must carry the same value, or it is put
-  back like claims.json): `crimeUrl` in `site/live/hub/civic/config.json` is `../../../crime/` (the pack's
-  `../../crime/` is resolved against `hub/civic/civic.js` and led to `/live/crime/`, which does not exist; `civic.js`
-  holds the same wrong value as its default); and `live` in `site/live/hub/market/config.json` is `false` (the offers
-  are closed until a visitor can pay or has an address to write to: `docs/billboard-desk.md`, step 7).
+  back like claims.json; `tests/test_live_map.py` fails when one is lost): `crimeUrl` in
+  `site/live/hub/civic/config.json` is `../../../crime/` (the pack's `../../crime/` is resolved against
+  `hub/civic/civic.js` and led to `/live/crime/`, which does not exist; `civic.js` holds the same wrong value as its
+  default); and `live` in `site/live/hub/market/config.json` is `false` (the offers are closed until a visitor can pay
+  or has an address to write to: `docs/billboard-desk.md`, step 7).
+  Known wrong inside the pack on 2026-11-30 and waiting for its builder (say so to whoever builds it; do not correct
+  them by hand): `hub/legal/privacy.html` says twice that GitHub Pages serves the site (Cloudflare Pages does);
+  `civic.js` keeps the dead crime address as its built-in default; and with the offers closed, an address ending in
+  `#spot=<square>` still opens that square's $1 form (`openSpot` in `hub/market/market.js` does not ask `live`).
   `build_pages.py` does not know the folder and leaves it alone.
   At run time it reads `site/data/safety.json` for its police blotter and crash lists (`generated`; of `incidents`: d,
   k, c, t, lat, lon, p, l, s, src; of `crashes`: points with yr, mo, t, lat, lon, f, s, col, and stats, source, notes,

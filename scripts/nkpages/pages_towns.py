@@ -1186,12 +1186,22 @@ def privacy(D, R):
              "them, on GitHub and on this site. To take yours down, close the issue on GitHub; it drops off the board "
              "at the next update. Only share contact details you&rsquo;re comfortable posting publicly. The form "
              "removes house numbers from the &ldquo;last seen near&rdquo; line.</p>")
+    # A deploy with --snapshot puts the board into the pages, and pets.js then asks GitHub only when that copy is
+    # stale. A build without one (nk15068.com, built by Cloudflare Pages: CLAUDE.md) has no copy, so every page that
+    # shows listings asks GitHub each time it opens: the front page, Lost pets, the town pages, the map and search.
+    if D.get("board") is not None:
+        github_api = ("<b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing "
+                      "or more than a day old, to read the open posts.")
+    else:
+        github_api = ("<b>api.github.com</b> on the pages that show lost and found listings (the front page, Lost "
+                      "pets, the town pages, the map and search), to read the open posts.")
     hosts = [
-        "<b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page, for the typefaces.",
+        # (the guide's pages; the live map and its own pages load no fonts from outside)
+        "<b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page of the guide, for the "
+        "typefaces.",
         "<b>cdnjs.cloudflare.com</b> only on the 3D map page, for the three.js graphics library.",
         "<b>jsDelivr</b> (cdn.jsdelivr.net) only on the live map, for the three.js graphics library.",
-        "<b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing or more than a "
-        "day old, to read the open posts.",
+        github_api,
         "<b>GitHub</b> for pet photos attached to posts, and when you choose to post or open a listing there.",
         "<b>Google Maps</b> only when you tap Directions on the map.",
         "<b>The National Weather Service</b> (api.weather.gov) only on the live map, when that feed is switched on.",
@@ -1199,9 +1209,11 @@ def privacy(D, R):
         "<b>Google Sheets</b> (docs.google.com, googleusercontent.com) only on the live map, when that feed is "
         "switched on.",
         # nk15068.com is served by Cloudflare Pages, with Cloudflare Web Analytics switched on for the zone (CLAUDE.md)
-        "<b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com) on every page: a "
-        "script from Cloudflare that counts page visits and measures how fast pages load. Cloudflare&rsquo;s own "
-        "privacy notice applies to it.",
+        # (Cloudflare adds the script to the pages it serves; three pages of the live map allow only the site's own
+        #  scripts and refuse it, so this does not say "on every page")
+        "<b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com): a script that "
+        "Cloudflare adds to this site&rsquo;s pages. It counts page visits and measures how fast pages load. "
+        "Cloudflare&rsquo;s own privacy notice applies to it.",
         "<b>Cloudflare</b>, which hosts the site (Cloudflare Pages) and, like any web host, keeps server logs of "
         "requests. It may set a cookie that it needs to keep the site safe and working.",
     ]
