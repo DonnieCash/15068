@@ -4,6 +4,12 @@
 NK15068: a static website + self-drawn map of ZIP 15068 (New Kensington,
 Arnold, Lower Burrell, PA), built from open data.
 
+Hosting: nk15068.com is served by Cloudflare Pages (project `nk15068`, production branch `main`, build command
+`python3 scripts/build_pages.py`, output `site/`). A push to `main` deploys; every other branch gets a preview
+address; nothing rebuilds on a schedule, and that build has no `--snapshot`. `.github/workflows/pages.yml` also
+publishes to GitHub Pages (daily, with `--snapshot`), but the domain does not point there. Cloudflare Web Analytics is
+switched on for the zone, so its script is on every page: `/privacy/` says so and has to change if that does.
+
 ## Layout
 - `site/` — the deployable site. **Pages are generated and committed**: every `index.html`, `404.html`,
   `assets/app.js`, `assets/nk.css`, `assets/pubs.js`, SVG map art, `data/search.json`, robots/sitemap/manifest

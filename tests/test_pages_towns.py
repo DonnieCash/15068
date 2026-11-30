@@ -34,6 +34,10 @@ MAROON = ("#8a1c2b", "#5c1621", "#e8848f", "#f1dcdf", "#3a1c20")
 # every storage key the site uses (contracts.md); /privacy/ must list them all
 KEYS = ["nk-theme", "nk-town", "nk-corner", "nk-last-visit", "nk-seen-pets", "nk-seen-news", "nk-checklist",
         "nk-visit-prev", "nk-flyer-draft"]
+# what the live map (site/live/, not generated) keeps in the same storage; tests/test_live_map.py reads it from the map
+LIVE_MAP_KEYS = ["nks-time:hub"]
+# what "Forget my settings" removes: the guide's keys, the live map's, and the live map's pets cache
+FORGET_PREFIXES = ("nk-", "nks-", "nk15068:")
 FLOORS = {"/towns/new-kensington/": 400, "/towns/arnold/": 400, "/towns/lower-burrell/": 400, "/history/": 400,
           "/towns/": 300, "/news/": 300, "/eat/": 300, "/about/": 300, "/privacy/": 300, "/sources/": 300,
           "/history/people/": 300}
@@ -219,8 +223,9 @@ class Built(unittest.TestCase):
 
     def test_privacy_lists_every_key(self):
         h = self.page("/privacy/")
-        for k in KEYS:
+        for k in KEYS + LIVE_MAP_KEYS:
             self.assertIn(f"<code>{k}</code>", h, k)
+        self.assertEqual(sorted(T.STORAGE_KEYS), sorted(KEYS + LIVE_MAP_KEYS))
         self.assertIn("The guide shows no ads. The live map at /live/hub/ shows advertising placements: one sponsor line "
                       "at a time, name flags on the map, and one sponsor car. They are reviewed before they show, and "
                       "they set no cookies. You pay on the payment provider&rsquo;s own page; this site never sees "
@@ -243,6 +248,29 @@ class Built(unittest.TestCase):
             self.assertIn(f"<li>{s}</li>", h)
         # the guide's own pages still load three.js from cdnjs only
         self.assertIn("<b>cdnjs.cloudflare.com</b> only on the 3D map page", h)
+
+    def test_privacy_names_the_host_and_its_visit_counter(self):
+        """nk15068.com is served by Cloudflare Pages, and Cloudflare Web Analytics is switched on for it (CLAUDE.md)."""
+        h = self.page("/privacy/")
+        self.assertIn("<li><b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com) "
+                      "on every page: a script from Cloudflare that counts page visits and measures how fast pages "
+                      "load. Cloudflare&rsquo;s own privacy notice applies to it.</li>", h)
+        self.assertIn("<li><b>Cloudflare</b>, which hosts the site (Cloudflare Pages) and, like any web host, keeps "
+                      "server logs of requests. It may set a cookie that it needs to keep the site safe and "
+                      "working.</li>", h)
+        self.assertNotIn("GitHub Pages", h)
+        self.assertIn("the site sets no cookies of its own", h)
+
+    def test_forget_my_settings_covers_the_guide_and_the_live_map(self):
+        """The button's promise ("every setting this site has stored") holds for every key the page lists."""
+        h = self.page("/privacy/")
+        self.assertIn("It removes every item of the guide and of the live map from local and session storage; their "
+                      "names begin with <code>nk-</code>, <code>nks-</code> or <code>nk15068:</code>.", h)
+        app = (self.out / "assets/app.js").read_text(encoding="utf-8")
+        self.assertIn('const mine = (k) => ["nk-", "nks-", "nk15068:"].some((p) => String(k).startsWith(p));', app)
+        self.assertIn("[S.local, S.session].forEach((st) => st.keys().filter(mine).forEach((k) => st.del(k)));", app)
+        for k in T.STORAGE_KEYS:
+            self.assertTrue(k.startswith(FORGET_PREFIXES), f"{k} would survive Forget my settings")
 
     def test_scripts_use_only_listed_keys(self):
         """Every nk-* key a script reads or writes in storage is one /privacy/ lists."""

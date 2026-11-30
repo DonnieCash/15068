@@ -1157,6 +1157,9 @@ LOCAL_KEYS = [
     ("nk-seen-pets", "when you last looked at the lost and found board, so new listings can be marked"),
     ("nk-seen-news", "which news briefs you&rsquo;ve seen, so new ones can be marked &ldquo;New to you&rdquo;"),
     ("nk-checklist", "which steps you ticked on the lost-pet checklist"),
+    # kept by the live map (site/live/hub/hub.js), which shares this site's storage; tests/test_live_map.py pins it
+    ("nks-time:hub", "the time of day the live map is drawn in (day, golden hour, dusk or night); the live map saves "
+                     "it whenever it opens, and again when you change it"),
 ]
 SESSION_KEYS = [
     ("nk-visit-prev", "the time of your previous visit, kept only until you close the tab"),
@@ -1195,7 +1198,12 @@ def privacy(D, R):
         "<b>The U.S. Geological Survey</b> (waterservices.usgs.gov) only on the live map, when that feed is switched on.",
         "<b>Google Sheets</b> (docs.google.com, googleusercontent.com) only on the live map, when that feed is "
         "switched on.",
-        "<b>GitHub Pages</b>, which hosts the site and, like any web host, keeps server logs of requests.",
+        # nk15068.com is served by Cloudflare Pages, with Cloudflare Web Analytics switched on for the zone (CLAUDE.md)
+        "<b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com) on every page: a "
+        "script from Cloudflare that counts page visits and measures how fast pages load. Cloudflare&rsquo;s own "
+        "privacy notice applies to it.",
+        "<b>Cloudflare</b>, which hosts the site (Cloudflare Pages) and, like any web host, keeps server logs of "
+        "requests. It may set a cookie that it needs to keep the site safe and working.",
     ]
     if ads:
         hosts.append("<b>Google&rsquo;s ad servers</b> (googlesyndication.com and related Google domains) on the "
@@ -1220,8 +1228,10 @@ def privacy(D, R):
                   f"<p>{live_ads}</p>")
     else:
         adtext = f"<p>The guide shows no ads. {live_ads}</p>"
-    forget = ("<p>To clear every setting this site has stored on this device, tap the button. It removes each "
-              "<code>nk-</code> item from local and session storage.</p>"
+    # the prefixes are the ones site/assets/js/50-towns.js removes: the guide's keys, the live map's, and its pets cache
+    forget = ("<p>To clear every setting this site has stored on this device, tap the button. It removes every item of "
+              "the guide and of the live map from local and session storage; their names begin with "
+              "<code>nk-</code>, <code>nks-</code> or <code>nk15068:</code>.</p>"
               '<p><button type="button" class="btn-line inline" id="forget" hidden>Forget my settings</button></p>'
               '<p class="fine" id="forget-msg" role="status"></p>'
               "<p class=\"fine\">You can also clear them in your browser&rsquo;s settings by deleting this site&rsquo;s data.</p>")
