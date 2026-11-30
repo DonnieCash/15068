@@ -198,7 +198,7 @@ class CrimePages(unittest.TestCase):
         self.assertEqual(S.home_crime_headline(rows), HEADLINE)
         for (t, w, text), dept in zip(ROWS, DEPTS):
             self.assertIn(SHORT[t], flat(self.page(dept)))
-        home = self.out / "index.html"
+        home = self.out / "front" / "index.html"
         if home.exists():
             h = flat(home.read_text(encoding="utf-8"))
             self.assertIn(HEADLINE, h)

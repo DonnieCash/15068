@@ -27,7 +27,7 @@ SYN = {
 
 # indexable pages: the name a search result shows, and the words it answers to
 PAGES = {
-    "/": ("Front page", "home front page this week news pets calendar numbers crime"),
+    "/front/": ("Front page", "home front page this week news pets calendar numbers crime"),
     "/lost-pets/": ("Lost or found a pet",
                     "lost found stray missing dog cat pet warden dog catcher animal control shelter lost pet found pet "
                     "flyer microchip reunite"),
@@ -71,7 +71,7 @@ def _routes(D):
 def pages(D):
     out = []
     for R in _routes(D):
-        if R.index != "I":
+        if R.index != "I" or R.page == "front-door":  # the front door only forwards; it is never a result
             continue
         t, k = PAGES.get(R.path) or (R.title.removesuffix(" · NK15068"), "")
         out.append({"t": t, "u": R.path.lstrip("/"), "k": k})

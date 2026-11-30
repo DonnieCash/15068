@@ -33,7 +33,7 @@ ART = ["img/15068-locator.svg", "img/15068-locator-dark.svg", "poster/15068-road
 MAROON = ("#8a1c2b", "#5c1621", "#e8848f", "#f1dcdf", "#3a1c20")
 # every storage key the site uses (contracts.md); /privacy/ must list them all
 KEYS = ["nk-theme", "nk-town", "nk-corner", "nk-last-visit", "nk-seen-pets", "nk-seen-news", "nk-checklist",
-        "nk-visit-prev", "nk-flyer-draft"]
+        "nk-seen-five", "nk-visit-prev", "nk-flyer-draft"]
 FLOORS = {"/towns/new-kensington/": 400, "/towns/arnold/": 400, "/towns/lower-burrell/": 400, "/history/": 400,
           "/towns/": 300, "/news/": 300, "/eat/": 300, "/about/": 300, "/privacy/": 300, "/sources/": 300,
           "/history/people/": 300}
@@ -313,6 +313,8 @@ class Built(unittest.TestCase):
         self.assertNotIn("<base", nf)  # a <base> would send "Skip to content" (#main) to the home page
         self.assertIn('action="/search/"', nf)
         self.assertIn('href="/lost-pets/"', nf)
+        self.assertIn('href="/front/"', nf)  # "Front page" is the guide's, not the front door's
+        self.assertNotIn('href="/"', nf)
         self.assertIn('data-root="/"', nf)
 
     def test_poster_page(self):

@@ -394,7 +394,7 @@ class Pages(unittest.TestCase):
         from nkpages import data as ND
         from nkpages import routes as NR
         cfg = json.loads((ROOT / "data/site.json").read_text())
-        home = NR.ROUTES[0]
+        home = NR.by_path(NR.ROUTES, "/front/")
         town = next(r for r in NR.ROUTES if r.path == "/towns/arnold/")
         D = ND.load(cfg, dt.date(2026, 9, 23))
         box = P.home_box(D, home)
@@ -405,7 +405,7 @@ class Pages(unittest.TestCase):
         box = P.home_box(D, home)
         self.assertEqual(box.count('class="listing-row"'), 2)
         self.assertIn("2 open", box)
-        self.assertIn('href="lost-pets/#gh-8"', box)
+        self.assertIn('href="../lost-pets/#gh-8"', box)  # the home box is built for /front/
         self.assertIn("Grey tabby, no collar, taken to Animal Protectors.", box)
         self.assertIn("Leechburg Road, Lower Burrell · Sept. 22", box)
         D["board"] = dict(D["board"], posts=D["board"]["posts"] * 3)
@@ -457,7 +457,7 @@ class Pages(unittest.TestCase):
         for n in ("1605", "3210", "1450"):
             self.assertIn(n, raw, "the fixture must carry the house numbers this test looks for")
         files = list(self.snap.glob("lost-pets/**/index.html")) + [self.snap / "lost-pets/feed.xml", self.snap / "data/pets-board.json",
-                                                                   self.snap / "index.html", self.snap / "towns/lower-burrell/index.html",
+                                                                   self.snap / "front/index.html", self.snap / "towns/lower-burrell/index.html",
                                                                    self.snap / "towns/new-kensington/index.html"]
         self.assertTrue((self.snap / "lost-pets/gh-7/index.html").exists() and (self.snap / "lost-pets/gh-8/index.html").exists())
         for f in files:

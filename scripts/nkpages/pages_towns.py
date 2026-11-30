@@ -1157,6 +1157,7 @@ LOCAL_KEYS = [
     ("nk-seen-pets", "when you last looked at the lost and found board, so new listings can be marked"),
     ("nk-seen-news", "which news briefs you&rsquo;ve seen, so new ones can be marked &ldquo;New to you&rdquo;"),
     ("nk-checklist", "which steps you ticked on the lost-pet checklist"),
+    ("nk-seen-five", "that you have seen the five-minute invitation once, so it does not open every time"),
 ]
 SESSION_KEYS = [
     ("nk-visit-prev", "the time of your previous visit, kept only until you close the tab"),
@@ -1365,7 +1366,7 @@ def sources(D, R):
 
 def not_found(D, R):
     links = [("/lost-pets/", "Lost pets"), ("/numbers/", "Phone numbers"), ("/calendar/", "Calendar"),
-             ("/crime/", "Crime"), ("/map/", "Map"), ("/", "Front page")]
+             ("/crime/", "Crime"), ("/map/", "Map"), ("/front/", "Front page")]
     lis = "".join(f'<li><a class="go" href="{rel(R, p)}">{t} ›</a></li>' for p, t in links)
     form = (f'<form class="sitesearch nf-search" role="search" action="{rel(R, "/search/")}" method="get">'
             '<label for="nfq">Search 15068</label><span class="sf-row">'

@@ -141,13 +141,13 @@ class HomePages(unittest.TestCase):
     def setUpClass(cls):
         cls.out = build("default")
         cls.D = load_D()
-        cls.home = html_of(cls.out, "/")
+        cls.home = html_of(cls.out, "/front/")
         cls.numbers = html_of(cls.out, "/numbers/")
         cls.cal = html_of(cls.out, "/calendar/")
 
     def test_front_caps(self):
         for out in (self.out, build("snapshot")):
-            t = html_of(out, "/")
+            t = html_of(out, "/front/")
             box = re.search(r'<section id="pets-box".*?</section>', t, re.S).group(0)
             self.assertLessEqual(box.count('class="listing-row"'), 3)
             self.assertLessEqual(outside_template(t).count('class="cal-row"'), 3)
@@ -156,7 +156,7 @@ class HomePages(unittest.TestCase):
         tpl = re.search(r'<template id="cal-more">(.*?)</template>', self.home, re.S)
         self.assertTrue(tpl)
         self.assertLessEqual(tpl.group(1).count('class="cal-row"'), 6)
-        snap = html_of(build("snapshot"), "/")
+        snap = html_of(build("snapshot"), "/front/")
         self.assertIn('class="listing-row"', snap, "the snapshot build lists posts in the pets box")
 
     def test_home_order_and_rows(self):
@@ -175,7 +175,7 @@ class HomePages(unittest.TestCase):
         self.assertIn("Tues., Oct. 13", text[2])
         self.assertIn("Arnold City Council (expected)", text[2])
         self.assertIn("As of Wednesday, Sept. 23", flat(m))
-        self.assertIn('href="calendar/#fridays-on-fifth"', rows[0])
+        self.assertIn('href="../calendar/#fridays-on-fifth"', rows[0])  # the front page is one level down: /front/
 
     def test_home_numbers_module(self):
         nums = re.search(r'<section class="nums".*?</section>', self.home, re.S).group(0)
@@ -187,14 +187,14 @@ class HomePages(unittest.TestCase):
         for s in ("Numbers to keep", "Emergency", "Police, non-emergency", "After hours · County non-emergency line",
                   "Animal shelter · Animal Protectors, 730 Church St.", "City halls, library, schools and more numbers ›"):
             self.assertIn(s, flat(nums))
-        self.assertIn('href="numbers/"', nums)
+        self.assertIn('href="../numbers/"', nums)
 
     def test_home_locator_latest_changes(self):
         m = main_of(self.home)
         self.assertRegex(m, r'<picture class="themed"><source media="\(prefers-color-scheme: dark\)" '
-                            r'srcset="img/15068-locator-dark.svg"><img src="img/15068-locator.svg"')
+                            r'srcset="../img/15068-locator-dark.svg"><img src="../img/15068-locator.svg"')
         latest = re.search(r'<section class="home-sec" id="latest".*?</section>', m, re.S).group(0)
-        ids = re.findall(r'href="news/#(n-[^"]+)"', latest)
+        ids = re.findall(r'href="../news/#(n-[^"]+)"', latest)
         self.assertEqual(len(ids), 3)
         want = [H.news_id(n) for n in H.news_items(self.D)[:3]]
         self.assertEqual(ids, want)
@@ -207,7 +207,7 @@ class HomePages(unittest.TestCase):
         ch = re.search(r'<script type="application/json" id="changes">(.*?)</script>', self.home, re.S)
         self.assertIsInstance(json.loads(ch.group(1)), list)
         for u in ("crime/new-kensington/", "crime/arnold/", "crime/lower-burrell/"):
-            self.assertIn(f'href="{u}"', m)
+            self.assertIn(f'href="../{u}"', m)
 
     def test_home_loads_no_map_data(self):
         srcs = re.findall(r'<script src="([^"]+)"', self.home)

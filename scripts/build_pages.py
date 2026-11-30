@@ -174,7 +174,8 @@ def mirror(out, generated):
         if p.is_dir():
             continue
         rel = p.relative_to(SITE).as_posix()
-        if rel in skip or rel.endswith("index.html") or rel == "404.html" or snapshot_only(rel):
+        generated_page = (rel.endswith("index.html") or rel == "404.html") and not rel.startswith("live/")  # site/live/ is not generated
+        if rel in skip or generated_page or snapshot_only(rel):
             continue
         dst = out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
