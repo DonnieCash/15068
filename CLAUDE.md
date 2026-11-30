@@ -4,6 +4,12 @@
 NK15068: a static website + self-drawn map of ZIP 15068 (New Kensington,
 Arnold, Lower Burrell, PA), built from open data.
 
+Hosting: nk15068.com is served by Cloudflare Pages (project `nk15068`, production branch `main`, build command
+`python3 scripts/build_pages.py`, output `site/`). A push to `main` deploys; every other branch gets a preview
+address; nothing rebuilds on a schedule, and that build has no `--snapshot`. `.github/workflows/pages.yml` also
+publishes to GitHub Pages (daily, with `--snapshot`), but the domain does not point there. Cloudflare Web Analytics is
+switched on for the zone, so its script is on every page: `/privacy/` says so and has to change if that does.
+
 ## Layout
 - `site/` — the deployable site. **Pages are generated and committed**: every `index.html`, `404.html`,
   `assets/app.js`, `assets/nk.css`, `assets/pubs.js`, SVG map art, `data/search.json`, robots/sitemap/manifest
@@ -19,11 +25,18 @@ Arnold, Lower Burrell, PA), built from open data.
   - `assets/pets.js` — lost & found board (deploy snapshot, else GitHub issues; artifact `db` in previews) + street geocoder.
   - `assets/search.js` — search shared by `/search/` and the map panel.
 - `site/live/` — the live map. NOT generated: placed as a whole folder from a separate build (see its MANIFEST.txt).
-  Never run the page generator on it and never hand-edit a file in it, with one exception:
+  Never run the page generator on it and never hand-edit a file in it, with one standing exception:
   `site/live/hub/market/claims.json`, the rows of approved sponsor hours and spots, is edited by the rules in
   `docs/billboard-desk.md` (which also says how the three `promo` values in `site/live/hub/market/config.json` end the
-  Cyber Monday offer, and how `site/live/hub/car/config.json` switches the sponsor car). Replace the whole folder from a
-  new build, and put the current claims.json back when you do. `build_pages.py` does not know it and leaves it alone.
+  Cyber Monday offer, how `live` in that file closes and reopens the offers, and how `site/live/hub/car/config.json`
+  switches the sponsor car). Replace the whole folder from a
+  new build, and put the current claims.json back when you do. Settings corrected by hand on 2026-11-30 with the
+  owner's leave (each file then differs from its MANIFEST.txt line; a new pack must carry the same value, or it is put
+  back like claims.json): `crimeUrl` in `site/live/hub/civic/config.json` is `../../../crime/` (the pack's
+  `../../crime/` is resolved against `hub/civic/civic.js` and led to `/live/crime/`, which does not exist; `civic.js`
+  holds the same wrong value as its default); and `live` in `site/live/hub/market/config.json` is `false` (the offers
+  are closed until a visitor can pay or has an address to write to: `docs/billboard-desk.md`, step 7).
+  `build_pages.py` does not know the folder and leaves it alone.
   At run time it reads `site/data/safety.json` for its police blotter and crash lists (`generated`; of `incidents`: d,
   k, c, t, lat, lon, p, l, s, src; of `crashes`: points with yr, mo, t, lat, lon, f, s, col, and stats, source, notes,
   unmapped) and for the crime numbers at the police stations (`fbi.agencies`: agency, municipality, and of `years`:

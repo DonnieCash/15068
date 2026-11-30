@@ -76,17 +76,24 @@ browser checks by hand (see its header).
 
 ## Deploy
 
-`.github/workflows/pages.yml` runs the tests, snapshots the open lost-pet
+nk15068.com is served by **Cloudflare Pages** (project `nk15068`). Every push
+to `main` runs `python3 scripts/build_pages.py` there and publishes `site/`;
+every other branch gets a preview address. Nothing there runs on a schedule and
+that build has no `--snapshot`, so the pages on the real site are as fresh as
+the last push, and the lost-pets snapshot, the per-listing pages and the
+listings feed are not built for it.
+
+`.github/workflows/pages.yml` also runs the tests, snapshots the open lost-pet
 issues (`scripts/snapshot_pets.py`), rebuilds with `--snapshot` and publishes
-`site/` to GitHub Pages. It runs on every push to `main`, whenever an issue
-changes, and daily at 09:15 UTC so "This week" rolls forward. The snapshot,
-the per-listing pages and the listings feed are built at deploy only and never
-committed.
+`site/` to GitHub Pages (donniecash.github.io/15068). It runs on every push to
+`main`, whenever an issue changes, and daily at 09:15 UTC so "This week" rolls
+forward. The domain does not point at that copy. The snapshot, the per-listing
+pages and the listings feed are built at deploy only and never committed.
 
 One-time setup:
 
 - *Settings → Pages → Source: GitHub Actions.*
-- Set the custom domain in *Settings → Pages* (the deploy action ignores `CNAME` files).
+- The custom domain is set on Cloudflare (its DNS and the Pages project `nk15068`), not in *Settings → Pages*.
 - Create the `pet-listing` and `correction` labels (the issue forms apply them).
 - For the monthly refresh PRs: *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests.*
 - Submit `https://nk15068.com/sitemap.xml` in Google Search Console.
@@ -111,10 +118,12 @@ spread over three to four weeks.
 
 ### Lost & found pets board
 
-- **On GitHub Pages** the board lists open issues made with the
+- **On the site** the board lists open issues made with the
   [lost or found pet form](.github/ISSUE_TEMPLATE/lost-found-pet.yml). The
   deploy snapshot puts them in the HTML; the page asks GitHub's API only when
-  the snapshot is missing or more than a day old. Posting means filling in that
+  the snapshot is missing or more than a day old. (Only the GitHub Pages
+  workflow makes that snapshot. nk15068.com is built by Cloudflare Pages
+  without it, so there the page asks GitHub's API.) Posting means filling in that
   form (the site's post page fills it in for you), and closing the issue takes
   the listing down.
 - **In the Claude artifact preview** it uses the artifact's shared `db`: each
