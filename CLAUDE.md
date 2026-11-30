@@ -18,6 +18,18 @@ Arnold, Lower Burrell, PA), built from open data.
   - `assets/safety.js` — chart wiring and the blotter filters (`window.NKSafety`).
   - `assets/pets.js` — lost & found board (deploy snapshot, else GitHub issues; artifact `db` in previews) + street geocoder.
   - `assets/search.js` — search shared by `/search/` and the map panel.
+- `site/live/` — the live map. NOT generated: placed as a whole folder from a separate build (see its MANIFEST.txt).
+  Never run the page generator on it and never hand-edit a file in it, with one exception:
+  `site/live/hub/market/claims.json`, the rows of approved sponsor hours and spots, is edited by the rules in
+  `docs/billboard-desk.md` (which also says how the three `promo` values in `site/live/hub/market/config.json` end the
+  Cyber Monday offer, and how `site/live/hub/car/config.json` switches the sponsor car). Replace the whole folder from a
+  new build, and put the current claims.json back when you do. `build_pages.py` does not know it and leaves it alone.
+  At run time it reads `site/data/safety.json` for its police blotter and crash lists (`generated`; of `incidents`: d,
+  k, c, t, lat, lon, p, l, s, src; of `crashes`: points with yr, mo, t, lat, lon, f, s, col, and stats, source, notes,
+  unmapped) and for the crime numbers at the police stations (`fbi.agencies`: agency, municipality, and of `years`:
+  year, months_reported, population, violent, property; `policing.agencies`: name, covers, address, officers,
+  officers_year). Its crime card links to `/crime/`. If that file's shape changes, tell the map's builder: the lists
+  would drop rows or say the record could not be read.
 - `scripts/build_pages.py` + `scripts/nkpages/` — the page generator (stdlib only; must not import build_data or
   build_safety): `routes.py` (every page), `shell.py` (head, masthead, bar, footer, ad slots), `fmt.py` (escaping,
   AP dates, credits, tel links, `public()`), one `pages_*.py` per group of pages, plus sentences, charts, calendar,
@@ -46,10 +58,15 @@ node tests/ui_check.mjs                 # browser checks, by hand (see the file 
   exact house numbers, individual sexual-offense incidents (FBI totals may
   include them), or juvenile-identifying details.
   Incidents are rounded to the hundred-block (tests enforce it).
-- Keep the site dependency-free apart from three.js (only `/map/3d/`) + Google Fonts. The one exception is the
-  AdSense script, and only once `adsense_client` is set in `data/site.json`.
+- Keep the site dependency-free apart from three.js (on `/map/3d/` from cdnjs, and on the live map `/live/hub/` from
+  cdn.jsdelivr.net) + Google Fonts. The one exception is the AdSense script, and only once `adsense_client` is set in
+  `data/site.json`.
 - Ads: only on the nine ad-eligible routes in `routes.py` (`ads="C"`), server-rendered, after every
   `data-keep-above` block and at least 250 words in. Never on the front page, pets, numbers, calendar, map or trust pages.
+- Exception: the live map at /live/hub/ (the folder `site/live/`) shows one paid sponsor line at a time (the "sponsor of
+  the hour"), paid name flags on the map and one sponsor car. They are advertising placements, reviewed by the owner
+  before they show; they do not use AdSense, they set no cookies, and they appear nowhere else on the site. No other
+  map page gets ads.
 - Design: no eyebrow labels over headings (datelines go under the H1); credit outlets by name; AP dates;
   no arrows except ›; maroon (`--press`/`--bar`) is page chrome only, never in charts or map layers.
 - Links between pages are relative to page depth (`shell.rel`); JS fetches through `NKS.url()`.

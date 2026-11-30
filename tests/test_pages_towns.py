@@ -221,10 +221,28 @@ class Built(unittest.TestCase):
         h = self.page("/privacy/")
         for k in KEYS:
             self.assertIn(f"<code>{k}</code>", h, k)
-        self.assertIn("This site shows no ads and sets no advertising cookies.", h)
+        self.assertIn("The guide shows no ads. The live map at /live/hub/ shows advertising placements: one sponsor line "
+                      "at a time, name flags on the map, and one sponsor car. They are reviewed before they show, and "
+                      "they set no cookies. You pay on the payment provider&rsquo;s own page; this site never sees "
+                      "your card.", h)
+        self.assertNotIn("This site shows no ads", h)
         self.assertIn("Your coordinates are never sent to us or anyone else", h)
         self.assertIn('id="forget"', h)
-        self.assertIn("Effective Sept. 23, 2026", h)
+        self.assertIn("Effective Nov. 30, 2026", h)
+
+    def test_privacy_names_the_live_maps_hosts(self):
+        """Every other site the live map's own files reach is named on /privacy/, each marked as live-map only."""
+        h = self.page("/privacy/")
+        for s in ("<b>jsDelivr</b> (cdn.jsdelivr.net) only on the live map, for the three.js graphics library.",
+                  "<b>The National Weather Service</b> (api.weather.gov) only on the live map, when that feed is "
+                  "switched on.",
+                  "<b>The U.S. Geological Survey</b> (waterservices.usgs.gov) only on the live map, when that feed is "
+                  "switched on.",
+                  "<b>Google Sheets</b> (docs.google.com, googleusercontent.com) only on the live map, when that feed "
+                  "is switched on."):
+            self.assertIn(f"<li>{s}</li>", h)
+        # the guide's own pages still load three.js from cdnjs only
+        self.assertIn("<b>cdnjs.cloudflare.com</b> only on the 3D map page", h)
 
     def test_scripts_use_only_listed_keys(self):
         """Every nk-* key a script reads or writes in storage is one /privacy/ lists."""
@@ -277,7 +295,11 @@ class Built(unittest.TestCase):
     def test_trust_pages(self):
         a = self.page("/about/")
         self.assertIn("published by the GitHub account DonnieCash.", a)
-        self.assertIn("Nothing here is paid placement.", a)
+        self.assertIn("Nothing in the guide itself is paid placement, and the guide shows no ads.</p>"
+                      "<p>One part is different: the live map at /live/hub/ carries advertising placements (a sponsor "
+                      "of the hour, name flags on the map, and one sponsor car). They are reviewed before they show, "
+                      "they are marked as sponsored, and they do not change what the guide says.</p>", a)
+        self.assertNotIn("Nothing here is paid placement.", a)
         c = self.page("/contact/")
         self.assertIn("https://github.com/DonnieCash/15068/issues", c)
         self.assertIn("template=correction.yml", c)
@@ -285,6 +307,8 @@ class Built(unittest.TestCase):
         s = self.page("/sources/")
         self.assertIn('id="src-list"', s)
         self.assertIn("Outlets cited", s)
+        self.assertIn("<p>The data files of the live map are described in /live/hub/data/DATA-LICENSE.txt (derived "
+                      "from OpenStreetMap and Overture Maps, offered under the ODbL 1.0).</p>", s)
         nf = (self.out / "404.html").read_text()
         self.assertNotIn("<base", nf)  # a <base> would send "Skip to content" (#main) to the home page
         self.assertIn('action="/search/"', nf)
@@ -309,6 +333,18 @@ class WithAds(unittest.TestCase):
         p = html_of(self.out, "/privacy/")
         self.assertIn("Third-party vendors, including Google, use cookies", p)
         self.assertIn("Visitors in the EEA and UK are asked for consent first.", p)
+
+    def test_live_map_is_still_named_when_ads_are_on(self):
+        """With AdSense on, the guide does show ads, so neither page may say it doesn't; both still name the live map."""
+        a, p = html_of(self.out, "/about/"), html_of(self.out, "/privacy/")
+        self.assertNotIn("the guide shows no ads", a)
+        self.assertNotIn("The guide shows no ads", p)
+        self.assertIn("<p>The live map at /live/hub/ also carries advertising placements (a sponsor of the hour, name "
+                      "flags on the map, and one sponsor car). They are reviewed before they show, they are marked as "
+                      "sponsored, and they do not change what the guide says.</p>", a)
+        self.assertIn("<p>The live map at /live/hub/ shows advertising placements: one sponsor line at a time, name "
+                      "flags on the map, and one sponsor car. They are reviewed before they show, and they set no "
+                      "cookies.", p)
 
     def test_town_slots_after_the_card(self):
         for s in TOWNS.values():

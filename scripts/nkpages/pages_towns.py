@@ -1092,9 +1092,18 @@ def about(D, R):
             "of a post.</p>") if refresh_live(D) else (
         f'<p>Each change to the data is listed on <a href="{rel(R, "/whats-new/")}">What&rsquo;s new</a>. The lost and '
         "found board updates within minutes of a post.</p>")
-    ads = ("<p>The site shows no ads.</p>" if not (D["cfg"].get("adsense_client") or "").strip() else
-           "<p>Some pages carry up to two clearly labeled Google ads, placed below the phone numbers and never on the "
-           "lost-pets, phone-number, calendar or front pages. Ads don&rsquo;t choose or change what we publish.</p>")
+    # the live map (site/live/, not generated) is the one place with paid placements; say so wherever the guide
+    # says it has none. The sentences are the owner's, kept as written (the ads-on variant says "also").
+    live_ads = ("advertising placements (a sponsor of the hour, name flags on the map, and one sponsor car). They are "
+                "reviewed before they show, they are marked as sponsored, and they do not change what the guide says.</p>")
+    if not (D["cfg"].get("adsense_client") or "").strip():
+        claim = "Nothing in the guide itself is paid placement, and the guide shows no ads."
+        ads = "<p>One part is different: the live map at /live/hub/ carries " + live_ads
+    else:
+        claim = "Nothing in the guide itself is paid placement."
+        ads = ("<p>Some pages carry up to two clearly labeled Google ads, placed below the phone numbers and never on the "
+               "lost-pets, phone-number, calendar or front pages. Ads don&rsquo;t choose or change what we publish.</p>"
+               "<p>The live map at /live/hub/ also carries " + live_ads)
     whats = [
         ("/lost-pets/", "Lost and found pets", "who to call first, a free board for neighbors&rsquo; posts and a flyer maker"),
         ("/numbers/", "Phone numbers", "city halls, police non-emergency lines, the library, schools and animal help"),
@@ -1112,7 +1121,7 @@ def about(D, R):
         f'<p class="lede-p">NK15068 is an independent guide to ZIP 15068 (New Kensington, Arnold and Lower Burrell, Pa.), '
         f"published by {owner(D)}. It draws its own map from open data, computes crime and crash figures from the "
         "FBI&rsquo;s and PennDOT&rsquo;s public files, and links every news summary, phone number and historical fact "
-        "to where it was published. Nothing here is paid placement.</p>"
+        f"to where it was published. {claim}</p>"
         + ads
         + sec("whats-here", "What&rsquo;s on the site", whats_html)
         + sec("made", "How it&rsquo;s made",
@@ -1177,10 +1186,15 @@ def privacy(D, R):
     hosts = [
         "<b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page, for the typefaces.",
         "<b>cdnjs.cloudflare.com</b> only on the 3D map page, for the three.js graphics library.",
+        "<b>jsDelivr</b> (cdn.jsdelivr.net) only on the live map, for the three.js graphics library.",
         "<b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing or more than a "
         "day old, to read the open posts.",
         "<b>GitHub</b> for pet photos attached to posts, and when you choose to post or open a listing there.",
         "<b>Google Maps</b> only when you tap Directions on the map.",
+        "<b>The National Weather Service</b> (api.weather.gov) only on the live map, when that feed is switched on.",
+        "<b>The U.S. Geological Survey</b> (waterservices.usgs.gov) only on the live map, when that feed is switched on.",
+        "<b>Google Sheets</b> (docs.google.com, googleusercontent.com) only on the live map, when that feed is "
+        "switched on.",
         "<b>GitHub Pages</b>, which hosts the site and, like any web host, keeps server logs of requests.",
     ]
     if ads:
@@ -1188,6 +1202,10 @@ def privacy(D, R):
                      "few pages that carry ads.")
     other = ("<p>When a page opens, your browser also asks these other sites for files, so they see your IP address and browser details "
              "the way any website does:</p><ul class=\"hosts\">" + "".join(f"<li>{h}</li>" for h in hosts) + "</ul>")
+    # the live map (site/live/, not generated) is the one part with paid placements; they set no cookies
+    live_ads = ("The live map at /live/hub/ shows advertising placements: one sponsor line at a time, name flags on the "
+                "map, and one sponsor car. They are reviewed before they show, and they set no cookies. You pay on the "
+                "payment provider&rsquo;s own page; this site never sees your card.")
     if ads:
         adtext = ("<p>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to "
                   "this website or other websites. Google&rsquo;s use of advertising cookies enables it and its "
@@ -1198,9 +1216,10 @@ def privacy(D, R):
                   f'{ext("https://www.aboutads.info", "www.aboutads.info", "")}.</p>'
                   "<p>Visitors in the EEA and UK are asked for consent first.</p>"
                   "<p>Ads appear only on the crime, crash, town and history pages, never on the lost-pets, phone-number, "
-                  "calendar or front pages.</p>")
+                  "calendar or front pages.</p>"
+                  f"<p>{live_ads}</p>")
     else:
-        adtext = "<p>This site shows no ads and sets no advertising cookies.</p>"
+        adtext = f"<p>The guide shows no ads. {live_ads}</p>"
     forget = ("<p>To clear every setting this site has stored on this device, tap the button. It removes each "
               "<code>nk-</code> item from local and session storage.</p>"
               '<p><button type="button" class="btn-line inline" id="forget" hidden>Forget my settings</button></p>'
@@ -1291,7 +1310,9 @@ def sources(D, R):
                f"<p>The map data was built {fmt.ap_date(m['generated'])}: {fmt.num(m['stats']['places'])} places, "
                f"{fmt.num(m['stats']['streets'])} named streets, {fmt.num(m['stats']['buildings'])} buildings and "
                f"{fmt.num(m['stats']['addresses'])} address points. Map data © OpenStreetMap contributors, Overture Maps "
-               "Foundation.</p>")
+               "Foundation.</p>"
+               "<p>The data files of the live map are described in /live/hub/data/DATA-LICENSE.txt (derived from "
+               "OpenStreetMap and Overture Maps, offered under the ODbL 1.0).</p>")
     civ, his, pts = D["civic"], D["history"], D["pets"]
     n_news = len(news_items(D))
     research = (
