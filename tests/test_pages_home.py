@@ -184,6 +184,20 @@ class HomePages(unittest.TestCase):
         self.assertEqual("Dates marked expected follow a regular schedule" in flat(week), has_rule)
         self.assertTrue(has_rule, "the fixture shows a council row, so the note must be there")
 
+    def test_front_page_says_who_runs_it_and_the_phone_bar_has_three_errands(self):
+        by = re.search(r'<p class="byline">(.*?)</p>', self.home, re.S).group(1)
+        self.assertIn("An independent guide to ZIP 15068", by)
+        self.assertIn('href="../about/"', by)
+        self.assertIn('href="../contact/"', by)
+        self.assertNotIn("published by", by)  # site.json names no owner; nothing is invented
+        bar = re.search(r'<div class="links">(.*?)</div>', self.home, re.S).group(1)
+        for key in ("calendar", "map"):  # on a phone these two live under More; from 720 px they are in the bar
+            self.assertRegex(bar, rf'data-nav="{key}" class="w720"')
+        for key in ("lost-pets", "numbers", "crime"):
+            self.assertNotRegex(bar, rf'data-nav="{key}" class="w720"')
+        sheet = re.search(r'<li class="m-only"><a href="../calendar/">Calendar</a> · <a href="../map/">Map</a></li>', self.home)
+        self.assertTrue(sheet)
+
     def test_home_numbers_module(self):
         nums = re.search(r'<section class="nums".*?</section>', self.home, re.S).group(0)
         self.assertIn("data-keep-above", nums)

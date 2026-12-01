@@ -76,11 +76,20 @@ def _utility(D, R, upd, long_date):
     return f'<div class="utility"><div class="page">{left}<span class="u-right">{right}</span></div></div>'
 
 
+def byline(D, R):
+    """Who runs the site, on the front page's first screen: the publisher when site.json names one, and links to the
+    About and Contact pages. Nothing is invented: with no owner_name the line says only what About says."""
+    n = (D["cfg"].get("owner_name") or "").strip()
+    who = f" · published by {esc(n)}" if n else ""
+    return (f'<p class="byline">An independent guide to ZIP 15068{who} · <a href="{rel(R, "/about/")}">About</a> · '
+            f'<a href="{rel(R, "/contact/")}">Contact</a></p>')
+
+
 def masthead(D, R, upd):
     if R.page == "home":
         return ('<header class="masthead home">' + _utility(D, R, upd, True) +
                 '<div class="page flag"><a class="nameplate" href="./">NK15068</a>'
-                '<p class="tagline">New Kensington · Arnold · Lower Burrell</p>'
+                '<p class="tagline">New Kensington · Arnold · Lower Burrell</p>' + byline(D, R)
                 + _search_form(R, "hq", "ear sitesearch") + '</div></header>')
     util = "" if R.page in ("map", "map3d") else _utility(D, R, upd, False).replace('class="utility"', 'class="utility w720"', 1)
     return ('<header class="masthead inner">' + util +
@@ -92,9 +101,9 @@ def masthead(D, R, upd):
 BAR = [  # (nav key, path, label html, css class, aria-label)
     ("lost-pets", "/lost-pets/", "Lost pets", "", None),
     ("numbers", "/numbers/", '<span class="lw">Phone numbers</span><span class="ln">Call</span>', "", "Phone numbers"),
-    ("calendar", "/calendar/", "Calendar", "", None),
+    ("calendar", "/calendar/", "Calendar", "w720", None),
     ("crime", "/crime/", "Crime", "", None),
-    ("map", "/map/", "Map", "", None),
+    ("map", "/map/", "Map", "w720", None),
     ("towns", "/towns/", "Towns", "w720", None),
     ("news", "/news/", "News", "w960", None),
     ("history", "/history/", "History", "w960", None),
@@ -123,6 +132,7 @@ def more(D, R):
     rows = [
         ('m-only', _search_form(R, "mq")),
         ("", L(GUIDE_HOME, "Front page")),
+        ("m-only", L("/calendar/", "Calendar") + " · " + L("/map/", "Map")),
         ("", "Towns: " + " · ".join([L("/towns/new-kensington/", "New Kensington"), L("/towns/arnold/", "Arnold"),
                                      L("/towns/lower-burrell/", "Lower Burrell")]) + " · " + L("/towns/", "All three towns")),
         ("no960", L("/news/", "News")),
