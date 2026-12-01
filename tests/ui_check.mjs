@@ -472,6 +472,47 @@ if (want(22)) {
   await ctx.close();
 }
 
+// 23 — Post a pet: the town this phone already chose is picked; with none it stays New Kensington; a flyer draft wins;
+// and the form still builds a GitHub address with every field
+if (want(23)) {
+  const town = async (init) => {
+    const ctx = await context(P);
+    if (init) await ctx.addInitScript(init);
+    const p = await page(ctx, `${BASE}/lost-pets/post/`);
+    const v = await p.locator("#f-town").inputValue();
+    return { ctx, p, v };
+  };
+  let r = await town();
+  check(23, r.v === "New Kensington", `no stored town -> ${r.v}`);
+  await r.ctx.close();
+  r = await town(() => { try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ } });
+  check(23, r.v === "Arnold", `nk-town Arnold -> ${r.v}`);
+  await r.p.selectOption("#f-town", "Lower Burrell");
+  check(23, (await r.p.locator("#f-town").inputValue()) === "Lower Burrell", "the box stays editable");
+  await r.p.fill("#f-desc", "Brown beagle, red collar");
+  await r.p.fill("#f-near", "1234 Fifth Avenue & 9th Street");
+  await r.p.fill("#f-contact", "724-555-0100");
+  await r.ctx.route(/^https:\/\/github\.com\//, (rt) => rt.fulfill({ contentType: "text/html", body: "<title>GitHub</title>" })); // only the address matters
+  const [tab] = await Promise.all([r.ctx.waitForEvent("page"), r.p.click("#post-gh")]);
+  await tab.waitForLoadState("load").catch(() => {});
+  const u = new URL(tab.url());
+  check(23, u.hostname === "github.com" && u.pathname.endsWith("/issues/new") && u.searchParams.get("town") === "Lower Burrell",
+    `GitHub form address carries the chosen town: ${u.searchParams.get("town")}`);
+  check(23, !/\b1234\b/.test(u.searchParams.get("near") || ""), `house number removed from near: ${u.searchParams.get("near")}`);
+  await r.ctx.close();
+  r = await town(() => { try { localStorage.setItem("nk-town", "Bogus"); } catch (e) { /* none */ } });
+  check(23, r.v === "New Kensington", `a stored value that is not a town is ignored -> ${r.v}`);
+  await r.ctx.close();
+  r = await town(() => {
+    try {
+      localStorage.setItem("nk-town", "Arnold");
+      sessionStorage.setItem("nk-flyer-draft", JSON.stringify({ status: "found", animal: "cat", town: "Lower Burrell", desc: "Gray cat", near: "Leechburg Road", contact: "x" }));
+    } catch (e) { /* none */ }
+  });
+  check(23, r.v === "Lower Burrell", `a flyer draft wins over the stored town -> ${r.v}`);
+  await r.ctx.close();
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? "ok  " : "FAIL"} #${r.n} ${r.msg}`);

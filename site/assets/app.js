@@ -629,6 +629,11 @@
     const today = localToday();
     const date = f("f-date");
     if (date) { date.max = today; if (!date.value) date.value = today; }
+    /* the town this phone already chose (Phone numbers, Lost pets, a town page) is picked for you. Only while the box
+       still shows its first option, so a choice the browser brought back is left alone; it stays editable, and a
+       draft coming back from the flyer wins (below) */
+    const townBox = f("f-town"), mine = S.town();
+    if (townBox && mine && townBox.selectedIndex <= 0 && [...townBox.options].some((o) => o.value === mine)) townBox.value = mine;
     /* coming back from the flyer: the draft is still in this tab */
     let old = null;
     try { old = JSON.parse(S.session.get("nk-flyer-draft") || "null"); } catch (e) { old = null; }

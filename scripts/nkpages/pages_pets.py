@@ -356,7 +356,7 @@ def lost_pets_post(D, R):
             if email else "")
     body = f"""<div class="page post-page">
 <h1>{esc(R.h1)}</h1>
-<p class="deck">Fill this in once. We&rsquo;ll open GitHub&rsquo;s form with it already typed, make you a flyer, and point you to two free boards that don&rsquo;t need an account.</p>
+<p class="deck">Fill this in once. Posting to the board takes a free GitHub account: we&rsquo;ll open GitHub&rsquo;s form with your details already typed. No account? The same details make a flyer and work on two free boards that don&rsquo;t need one.</p>
 <div class="post-grid">
 <form class="petform" id="post-form" action="https://github.com/{esc(repo)}/issues/new" method="get" target="_blank" data-email="{esc(email)}">
 <input type="hidden" name="template" value="lost-found-pet.yml">
