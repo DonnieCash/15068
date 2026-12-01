@@ -56,6 +56,7 @@ def load(cfg, today, snapshot=False, site=SITE, board=None):
     for k in SYNCED:
         D[k] = read_json(RESEARCH / f"{k}.json")
     D["board"] = read_json(Path(board) if board else data / "pets-board.json") if snapshot else None
+    D["economy"] = read_json(RESEARCH / "economy.json", {}) or {}
     D["changelog"] = read_json(ROOT / "data" / "changelog.json", []) or []
     D["dates"] = DATES(D)
     return D
@@ -71,6 +72,7 @@ def DATES(D):
         "pets": D["pets"]["compiled"],
         "safety": D["safety"].get("generated") or meta,
         "changelog": (D["changelog"][0]["date"] if D["changelog"] else meta),
+        "economy": ((D.get("economy") or {}).get("_meta") or {}).get("compiled"),
     }
 
 
