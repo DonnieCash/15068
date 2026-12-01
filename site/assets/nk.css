@@ -821,7 +821,7 @@ details.also > summary:hover { text-decoration: underline; }
   border-top: 4px solid var(--rule); padding-top: 10px;
 }
 .week .dateline { margin-top: 6px; }
-.week .cal-note { margin: 8px 0 0; font: 400 14px/1.4 var(--f-sans); color: var(--muted); }
+.week .cal-note { margin: 8px 0 0; font: 400 13.5px/1.4 var(--f-sans); color: var(--muted); }
 .cal { list-style: none; margin: 8px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
 .cal-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .cal-d { font: 700 13.5px/1.3 var(--f-sans); font-stretch: 92%; color: var(--press); white-space: nowrap; }

@@ -20,7 +20,8 @@ from .fmt import esc
 from .shell import rel, site_url
 
 OVERTURE = "https://overturemaps.org"
-EXPECTED_NOTE = "Dates marked expected follow a regular schedule. Check with the city before you go."
+# one line on a 390 px phone (345 px at 14 px, measured): the front page has a length budget (tests/ui_check.mjs, check 1)
+EXPECTED_NOTE = "Expected dates follow a regular schedule. Check first."
 GAP_LINE = "Trash, recycling, potholes and snow: we don't have public-works numbers yet. Call your city hall."
 
 
@@ -438,11 +439,18 @@ def _week(D, R, items):
     target = lambda i: i["id"] if i["id"] in ids else by_title.get(i["title"], "")
     lis = "".join(home_row(i, R, today) for i in first) or \
         '<li class="cal-none">Nothing dated on the calendar right now.</li>'
+    # The note goes with the rows on screen. The browser drops rows that have passed and tops the list up from the
+    # template (40-home.js, calRows), so the note is in the page whenever an expected row could show, hidden while none
+    # does; calRows shows and hides it with the rows.
+    note = ""
+    if any(i["kind"] == "rule" for i in first + spare):
+        hid = "" if any(i["kind"] == "rule" for i in first) else " hidden"
+        note = f'<p class="cal-note" id="cal-note"{hid}>{EXPECTED_NOTE}</p>'
     return ('<section class="week" id="week" aria-labelledby="week-h">'
             '<h1 id="week-h">This week in 15068</h1>'
             f'<p class="dateline">As of {fmt.ap_long(today, year=False)}</p>'
             f'<ol class="cal" id="cal-rows">{lis}</ol>'
-            + (f'<p class="cal-note">{EXPECTED_NOTE}</p>' if any(i["kind"] == "rule" for i in first) else "")
+            + note
             + (f'<template id="cal-more">{"".join(home_row(i, R, today, target(i)) for i in spare)}</template>'
                if spare else "")
             + f'<p class="go-line"><a class="go" href="{rel(R, "/calendar/")}">Full calendar ›</a></p></section>')
