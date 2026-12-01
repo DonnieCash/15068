@@ -227,17 +227,20 @@ def _since_sentence(ag, key, a, word):
     return ""
 
 
-def property_clause(ag):
+def property_clause(ag, dated=False):
     """'Property crime rose to 24.0 per 1,000 from 21.2, still lower than any year from 2001 through 2019.'
-    Only for a full latest year (a partial year's rate is understated); '' otherwise."""
+    Only for a full latest year (a partial year's rate is understated); '' otherwise.
+    dated=True names the years ('... to 24.0 per 1,000 in 2024 from 21.2 in 2023, ...'): for the sentence that stands
+    alone on a department page. Inside a short answer the paragraph's first sentence already gives the year."""
     a, b = latest_pair(ag, "property")
     if a is None or partial(a):
         return ""
     word = direction(a, b, "property")
-    r = f1(rate(a, "property"))
-    frm = f" from {f1(rate(b, 'property'))}" if b is not None and not partial(b) else ""
+    r = f1(rate(a, "property")) + " per 1,000" + (f" in {a['year']}" if dated else "")
+    frm = (f" from {f1(rate(b, 'property'))}" + (f" in {b['year']}" if dated else "")
+           if b is not None and not partial(b) else "")
     if word == "same":
-        return f"Property crime held about steady at {r} per 1,000{frm}."
+        return f"Property crime held about steady at {r}{frm}."
     verb = "rose" if word == "up" else "fell"
     ys = series(ag, "property")
     first = ys[0]["year"]
@@ -252,7 +255,7 @@ def property_clause(ag):
             q = f"still {'lower' if word == 'up' else 'higher'} than any year from {first} through {s[0]['year']}"
         else:
             q = f"the {'highest' if word == 'up' else 'lowest'} since {s[0]['year']} ({rate_label(s[0], 'property', s[1])})"
-    return f"Property crime {verb} to {r} per 1,000{frm}, {q}."
+    return f"Property crime {verb} to {r}{frm}, {q}."
 
 
 def clearance_short(a, long):
@@ -493,7 +496,7 @@ def property_dept(D, town):
     if a is None:
         return ""
     if not partial(a):
-        return text(property_clause(ag))
+        return text(property_clause(ag, dated=True))
     word = direction(a, b, "property")
     s = (f"In the {months(a)} months of {a['year']} it reported, {town} had {fmt.num(a['property'])} property "
          f"{plural(a['property'], 'crime')}, about {f1(monthly(a, 'property'))} a month")

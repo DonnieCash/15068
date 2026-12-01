@@ -203,6 +203,16 @@ class Built(unittest.TestCase):
         self.assertEqual(h.count('class="tw-card"'), 3)
         self.assertIn("img/15068-locator.svg", h)
 
+    def test_hub_cards_credit_the_fbi_beside_the_crime_line(self):
+        """A town card that prints a violent-crime line links the FBI source in the card's own Sources line."""
+        cards = re.findall(r'<article class="tw-card".*?</article>', self.page("/towns/"), re.S)
+        with_crime = [c for c in cards if 'class="tw-crime"' in c]
+        self.assertEqual(len(with_crime), 3)
+        for c in with_crime:
+            credit = re.search(r'<p class="credit">Sources: .*?</p>', c, re.S)
+            self.assertTrue(credit, c[:120])
+            self.assertIn('href="https://github.com/jacobkap/crimedatatool_helper"', credit.group(0))
+
     def test_art_files(self):
         for rel in ART:
             p = self.out / rel

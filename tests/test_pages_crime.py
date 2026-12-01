@@ -323,6 +323,53 @@ class CrimePages(unittest.TestCase):
             self.assertEqual(t.count('class="adslot"'), 2, p)
         self.assertEqual(html_of(out, "/crime/blotter/").count("adslot"), 0)
 
+    def sections(self, p):
+        return {m.group(1): m.group(0)
+                for m in re.finditer(r'<section class="sec[^"]*" id="([\w-]+)".*?</section>', self.page(p), re.S)}
+
+    def test_every_figure_section_credits_its_source(self):
+        """A section that prints a crime or crash figure links its source in the same section, not only at the foot."""
+        want = {"/crime/": ["short", "side", "violent", "property", "crashes", "depts"],
+                **{d: ["violent", "property", "solved", "arrests", "officers", "crashes"] for d in DEPTS}}
+        for p, ids in want.items():
+            secs = self.sections(p)
+            for sid in ids:
+                with self.subTest(page=p, section=sid):
+                    self.assertIn(sid, secs)
+                    self.assertIn('class="cr"', secs[sid])
+        fbi, penndot = S.FBI_SOURCE, self.D["safety"]["crashes"]["source"]
+        hub = self.sections("/crime/")
+        self.assertIn(f'href="{fbi}"', hub["depts"])
+        self.assertIn(f'href="{penndot}"', hub["crashes"])
+
+    def test_datelines_say_who_reported_and_through_which_year(self):
+        first = lambda p: flat(re.search(r'<p class="dateline">(.*?)</p>', self.page(p), re.S).group(1))
+        self.assertRegex(first("/crime/"), r"^What each police department reported to the FBI, through (19|20)\d\d · Updated ")
+        for p in DEPTS:
+            town = ND.SLUG_TOWNS[p.split("/")[2]]
+            ag = S.agency(self.D, town)
+            a, _ = S.latest_pair(ag)
+            self.assertTrue(first(p).startswith(f"What the {ag['agency']} reported to the FBI, through {a['year']} · Updated "),
+                            first(p))
+
+    def test_property_finding_names_its_years(self):
+        """The property sentence that stands alone on a department page says which year each rate is from."""
+        for p in DEPTS:
+            town = ND.SLUG_TOWNS[p.split("/")[2]]
+            a, b = S.latest_pair(S.agency(self.D, town), "property")
+            if a is None:
+                continue
+            finding = flat(re.search(r'<p class="finding">(.*?)</p>', self.sections(p)["property"], re.S).group(1))
+            with self.subTest(page=p):
+                if S.partial(a):
+                    self.assertIn(f"months of {a['year']}", finding)
+                    continue
+                self.assertIn(f"per 1,000 in {a['year']}", finding)
+                if b is not None and not S.partial(b):
+                    self.assertIn(f"in {b['year']},", finding)
+                # the short answer keeps its own (pinned) wording: its first sentence already names the year
+                self.assertNotIn(f"per 1,000 in {a['year']} from", S.short_answer(self.D, town))
+
     def test_no_officers_oct31_claim(self):
         for p in DEPTS:
             self.assertNotIn("Oct. 31", flat(self.page(p)))

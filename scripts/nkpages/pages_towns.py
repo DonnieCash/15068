@@ -789,7 +789,8 @@ def towns_hub(D, R):
             + '<dl class="agate">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in agate) + "</dl>"
             + crime
             + (f'<div class="tw-tels">{"".join(tels)}</div>' if tels else "")
-            + credit_line([dm.get("source")] + desc_src + ([ch.get("url")] if ch else []), "Sources: ")
+            + credit_line([dm.get("source")] + desc_src + ([ch.get("url")] if ch else [])
+                          + ([S.FBI_SOURCE] if cr else []), "Sources: ")
             + f'<p><a class="go" href="{rel(R, f"/towns/{s}/")}">All about {esc(t)} ›</a></p></article>')
         srcs += [dm.get("source")] + desc_src
     body = (f'<h1>{esc(R.h1)}</h1>'
