@@ -387,8 +387,10 @@ class Pages(unittest.TestCase):
         self.assertNotIn("Email it to NK15068 instead", post, "only when contact_email is set")
         # the account the board needs is said before the form, not only under its button
         self.assertLess(post.index("Posting to the board takes a free GitHub account"), post.index('<form class="petform"'))
-        self.assertIn("No account? The same details make a flyer and work on two free boards that don’t need one.",
-                      text_of(post))
+        self.assertIn("No GitHub account? The same details make a flyer and work on two other free boards.", text_of(post))
+        # the research says the two other boards are free; it does not say whether they want an account, so neither do we
+        deck = re.search(r'<p class="deck">(.*?)</p>', post, re.S).group(1)
+        self.assertNotRegex(deck, r"(?i)don.t need|no account needed|without an account")
         # one short form, so no step counter: the later steps happen on GitHub, where this page cannot see them
         self.assertNotRegex(text_of(post), r"\bStep \d")
         # the form works without scripts: a GET to GitHub's issue form, whose fields carry these names
@@ -401,6 +403,15 @@ class Pages(unittest.TestCase):
         self.assertRegex(form, r'<select name="town" id="f-town" required><option>New Kensington</option>'
                                r'<option>Arnold</option><option>Lower Burrell</option></select>')
         self.assertIn("is already picked on the Post a pet form", text_of(self.page(self.default, "/privacy/")))
+        # the found checklist's link opens the form on Found (the script reads ?status=); the other links say nothing,
+        # so the form opens on its first option
+        self.assertRegex(form, r'<select name="status" id="f-status" required><option>Lost</option><option>Found</option>'
+                               r'<option>Spotted</option></select>')
+        found = re.search(r'<ol class="steps" id="found-steps">.*?</ol>', t, re.S).group(0)
+        self.assertIn('<a href="../lost-pets/post/?status=found">Post it here</a>', found)
+        others = re.findall(r'href="(\.\./lost-pets/post/[^"]*)"', t.replace(found, ""))
+        self.assertTrue(others, "the lost checklist and the board link to the form too")
+        self.assertEqual(set(others), {"../lost-pets/post/"}, "only the found checklist says what happened")
         fl = self.page(self.default, "/lost-pets/flyer/")
         self.assertEqual(parse(fl).h1, ["Lost pet flyer"])
         self.assertIn("nk15068.com/lost-pets/", text_of(fl))

@@ -511,6 +511,19 @@ if (want(23)) {
   });
   check(23, r.v === "Lower Burrell", `a flyer draft wins over the stored town -> ${r.v}`);
   await r.ctx.close();
+  // what happened: the found checklist's link opens the form on Found; anything that is not one of the three words is ignored
+  const ctx = await context(P);
+  const status = async (q) => { const p = await page(ctx, `${BASE}/lost-pets/post/${q}`); const v = await p.locator("#f-status").inputValue(); await p.close(); return v; };
+  const lp = await page(ctx, `${BASE}/lost-pets/`);
+  const href = await lp.locator("#found-steps a", { hasText: "Post it here" }).getAttribute("href");
+  await lp.close();
+  check(23, /(^|\/)lost-pets\/post\/\?status=found$/.test(href || ""), `the found checklist links to ${href}`);
+  for (const [q, want] of [["", "Lost"], ["?status=found", "Found"], ["?status=FOUND", "Found"], ["?status=spotted", "Spotted"],
+    ["?status=constructor", "Lost"], ["?status=<b>", "Lost"], ["?status=", "Lost"]]) {
+    const got = await status(q);
+    check(23, got === want, `/lost-pets/post/${q} opens on ${got}`);
+  }
+  await ctx.close();
 }
 
 await browser.close();
