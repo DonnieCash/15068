@@ -28,7 +28,9 @@ The owner passes on what a person sent: their words, a name, a wished hour, perh
 
    **One way in stays open while the offers are closed**, seen in a browser on 2026-11-30: an address that ends in `#spot=` and a square's name (`#spot=K9`, for example) still opens that square's sheet, with "Put your name on the map", "$1 for 30 days", "Payment opens soon" and the whole form, and its "Choose another square" button then only closes the sheet. No link on the site leads there: it takes a typed or shared address. The setting cannot close it, because `openSpot` in `site/live/hub/market/market.js` does not ask `live`; that is for the map's builder to correct in a new pack.
 
-   **The offers were closed on 2026-11-30 with the owner's leave**, because nothing could be paid on the map and it gave no address to send a request to. Reopen them when there is a payment link (`pay.sponsor.url`, `pay.flag.url` in the same file) or a contact address (`contactEmail` in `site/live/hub/site.json`). Those two are settings of the map's own build, like every file in `site/live/` that this page does not name.
+   **Reopened free on 2026-12-01 at the owner's word:** both prices are 0, the promo note asks for honest feedback with the message, and requests arrive by email at the address in `site/live/hub/site.json` (`contactEmail`). Ask for honest feedback, never only positive: a free hour must not depend on praise. Each email that asks for an hour becomes a row by steps 1 to 3.
+
+   *History:* the offers were closed on 2026-11-30 with the owner's leave, because nothing could be paid on the map and it gave no address to send a request to. Reopen them when there is a payment link (`pay.sponsor.url`, `pay.flag.url` in the same file) or a contact address (`contactEmail` in `site/live/hub/site.json`). Those two are settings of the map's own build, like every file in `site/live/` that this page does not name.
 
 ## The rules
 

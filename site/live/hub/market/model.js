@@ -65,7 +65,7 @@ export function mergeConfig(raw) {
     billboard: bb && isFinite(bb.x) && isFinite(bb.y) ? bb : null
   };
 }
-export const money = n => (isFinite(n) ? '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2)) : '');
+export const money = n => (n === 0 ? 'Free' : isFinite(n) ? '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2)) : '');
 
 // ---- clock and zone: every time shown to a visitor is the site's own zone, whatever their device says
 const fmtCache = new Map();

@@ -228,7 +228,8 @@ class Built(unittest.TestCase):
         self.assertEqual(sorted(T.STORAGE_KEYS), sorted(KEYS + LIVE_MAP_KEYS))
         self.assertIn("The guide shows no ads. The live map at /live/hub/ shows advertising placements: one sponsor line "
                       "at a time, name flags on the map, and one sponsor car. They are reviewed before they show, and "
-                      "they set no cookies. You pay on the payment provider&rsquo;s own page; this site never sees "
+                      "they set no cookies. Today they are free: you ask for one by email, with your feedback on the "
+                      "map. When there is a price, you pay on the payment provider&rsquo;s own page; this site never sees "
                       "your card.", h)
         self.assertNotIn("This site shows no ads", h)
         self.assertIn("Your coordinates are never sent to us or anyone else", h)

@@ -1224,8 +1224,9 @@ def privacy(D, R):
              "the way any website does:</p><ul class=\"hosts\">" + "".join(f"<li>{h}</li>" for h in hosts) + "</ul>")
     # the live map (site/live/, not generated) is the one part with paid placements; they set no cookies
     live_ads = ("The live map at /live/hub/ shows advertising placements: one sponsor line at a time, name flags on the "
-                "map, and one sponsor car. They are reviewed before they show, and they set no cookies. You pay on the "
-                "payment provider&rsquo;s own page; this site never sees your card.")
+                "map, and one sponsor car. They are reviewed before they show, and they set no cookies. Today they are free: "
+                "you ask for one by email, with your feedback on the map. When there is a price, you pay on the payment "
+                "provider&rsquo;s own page; this site never sees your card.")
     if ads:
         adtext = ("<p>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to "
                   "this website or other websites. Google&rsquo;s use of advertising cookies enables it and its "

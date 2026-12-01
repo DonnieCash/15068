@@ -17,7 +17,9 @@ export function mergeConfig(raw) {
   const streets = Array.isArray(r.streets) ? r.streets.map(n => clean.text(n, 60)).filter(Boolean).slice(0, 6) : [];
   return {
     enabled: r.enabled === true,
-    sponsor: { name: clean.text(s.name, 24), full: clean.text(s.full, 60), logo, icon, url: clean.url(typeof s.url === 'string' ? s.url : '', { max: 400 }) },
+    sponsor: { name: clean.text(s.name, 24), full: clean.text(s.full, 60), logo, icon, url: clean.url(typeof s.url === 'string' ? s.url : '', { max: 400 }),
+      // (the sponsor's own words for the card: a line and a few sentences, as plain text)
+      tagline: clean.text(s.tagline, 80), blurb: clean.text(s.blurb, 280) },
     streets: streets.length ? streets : DEFAULTS.streets.slice(),
     kmh: clean.num(r.kmh, 5, 60, DEFAULTS.kmh)
   };
@@ -196,6 +198,8 @@ export async function init(ext) {
       el('p', { class: 'hub-eyebrow', text: 'Sponsor car' }),
       el('h2', { class: 'hub-card-title', tabindex: '-1', text: s.full || s.name }),
       mark,
+      s.tagline ? el('p', { class: 'car-tagline', text: s.tagline }) : null,
+      s.blurb ? el('p', { class: 'car-blurb', text: s.blurb }) : null,
       el('p', { class: 'car-text', text: s.name + ' has the car that drives ' + street + ' on this map. It is an advertising placement, chosen and reviewed by NK15068.' }),
       el('div', { class: 'car-actions' }, go, s.url ? el('a', { class: 'car-btn car-btn-line', href: s.url, target: '_blank', rel: 'noopener noreferrer', text: 'Visit ' + clean.host(s.url) }) : null),
       el('p', { class: 'car-fine', text: 'The name and the logo are the sponsor\'s own, shown with its permission.' })
