@@ -372,6 +372,8 @@ class Built(unittest.TestCase):
         self.assertNotIn("<base", nf)  # a <base> would send "Skip to content" (#main) to the home page
         self.assertIn('action="/search/"', nf)
         self.assertIn('href="/lost-pets/"', nf)
+        self.assertIn('href="/front/"', nf)  # "Front page" is the guide's, not the front door's
+        self.assertNotIn('href="/"', nf)
         self.assertIn('data-root="/"', nf)
 
     def test_poster_page(self):

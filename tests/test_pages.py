@@ -29,7 +29,7 @@ WORDS = {400: ["/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell
                "/towns/arnold/", "/towns/lower-burrell/", "/history/", "/lost-pets/"],
          300: ["/crime/", "/numbers/", "/calendar/", "/news/", "/eat/", "/towns/", "/about/", "/privacy/", "/sources/",
                "/history/people/"],
-         200: ["/"]}
+         200: ["/front/"]}
 
 
 # The page tests run once site/ has been generated (site/data/build.json exists), or while building with
@@ -72,7 +72,8 @@ class Pages(unittest.TestCase):
                 continue
             with self.subTest(route=r.path):
                 p = parse(t)
-                self.assertEqual(len(p.h1), 1, f"{r.path}: {len(p.h1)} <h1>")
+                want_h1 = 0 if r.page == "front-door" else 1  # the front door is two plain links and nothing else
+                self.assertEqual(len(p.h1), want_h1, f"{r.path}: {len(p.h1)} <h1>")
                 title = re.search(r"<title>(.*?)</title>", t, re.S).group(1)
                 self.assertNotIn(title, titles, f"duplicate title with {titles.get(title)}")
                 titles[title] = r.path
@@ -118,7 +119,7 @@ class Pages(unittest.TestCase):
                     self.assertRegex(href, r"^tel:(\+1\d{10}|911)$")
                     if href != "tel:911":
                         self.assertIn(href[-10:], known, "number not in the data")
-        for path in ("/", "/numbers/", "/lost-pets/"):
+        for path in ("/front/", "/numbers/", "/lost-pets/"):
             if path not in self.pages:
                 continue
             t = re.sub(r"<(script|style|template)\b.*?</\1>", " ", self.pages[path], flags=re.S)
@@ -156,6 +157,7 @@ class Pages(unittest.TestCase):
             self.assertRegex(d, r"^\d{4}-\d\d-\d\d$")
         m = json.loads((self.out / "manifest.webmanifest").read_text())
         self.assertEqual([s["url"] for s in m["shortcuts"]], ["lost-pets/", "numbers/"])
+        self.assertEqual(m["start_url"], "front/")  # an installed copy opens the guide; "/" forwards to the live map
 
     def test_links_resolve(self):
         for r in ROUTES:
@@ -185,9 +187,13 @@ class Pages(unittest.TestCase):
         """The live map (site/live/, placed whole, not generated) is reached by its own address; no guide page links to it."""
         from urllib.parse import urljoin, urlparse
         for path, t in self.pages.items():
+            if path == "/":  # the front door (pages_front.py) is the one page that leads to the map
+                continue
             for u in parse(t).links:
-                p = urlparse(urljoin("https://nk15068.com" + path, u)).path
-                self.assertFalse(p == "/live" or p.startswith("/live/"), f"{path} links to the live map: {u}")
+                url = urlparse(urljoin("https://nk15068.com" + path, u))
+                if url.netloc != "nk15068.com":  # other sites' addresses are not ours to judge
+                    continue
+                self.assertFalse(url.path == "/live" or url.path.startswith("/live/"), f"{path} links to the live map: {u}")
 
     def test_classnames(self):
         for path, t in self.pages.items():
@@ -207,6 +213,8 @@ class Pages(unittest.TestCase):
 
     def test_scripts_order(self):
         for path, t in self.pages.items():
+            if path == "/":  # the front door has one inline script and loads nothing
+                continue
             srcs = re.findall(r'<script src="([^"]+)"', t)
             names = [s.rsplit("/", 1)[-1] for s in srcs]
             with self.subTest(route=path):
@@ -214,9 +222,9 @@ class Pages(unittest.TestCase):
                 self.assertLess(names.index("pubs.js"), names.index("app.js"))
 
     def test_legacy_map(self):
-        t = self.pages.get("/")
+        t = self.pages.get("/")  # the front door forwards the old one-page anchors (/#map ...) to the pages they became
         if t is None:
-            self.skipTest("home not built")
+            self.skipTest("front door not built")
         for k in ("map", "news", "pets", "towns", "safety", "story", "eat", "people", "directory", "sources"):
             self.assertRegex(t, rf'\b{k}:"')
 

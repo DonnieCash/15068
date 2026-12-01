@@ -1,4 +1,5 @@
-"""The front page (/), the phone numbers (/numbers/) and the calendar (/calendar/).
+"""The guide's front page (/front/; "/" forwards to the live map, see pages_front.py), the phone numbers
+(/numbers/) and the calendar (/calendar/).
 
 Every number is computed from the data at build time: the calendar from nkpages.calendar, the crime lead from
 nkpages.sentences, the pets box from nkpages.pets, phone numbers from civic.json, pets.json and places.json.

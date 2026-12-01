@@ -100,8 +100,15 @@ def _town(slug):
 
 SLUGS = ("new-kensington", "arnold", "lower-burrell")
 
+FRONT_DOOR = "/"      # the address everyone meets first: a small page that forwards to the live map
+GUIDE_HOME = "/front/"  # the guide's own front page (page id "home")
+
 ROUTES = [
-    Route("/", "home", "NK15068: New Kensington, Arnold and Lower Burrell this week",
+    Route(FRONT_DOOR, "front-door", "NK15068: New Kensington, PA. Your town. Your five minutes.",
+          "NK15068: New Kensington, PA. Your town. Your five minutes. A 3D map of the town, and the guide: news, "
+          "calendar, lost pets and phone numbers.",
+          "NK15068", "I", "-", (), (), "pages_front", "front_door"),
+    Route(GUIDE_HOME, "home", "NK15068: New Kensington, Arnold and Lower Burrell this week",
           "Lost and found pets, phone numbers, what's coming up and plain answers on crime for New Kensington, "
           "Arnold and Lower Burrell, Pa. (ZIP 15068).",
           "This week in 15068", "I", "-", S_HOME, ALL_DATES, "pages_home", "home", nav="home"),

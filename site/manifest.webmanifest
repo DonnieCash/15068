@@ -1,7 +1,7 @@
 {
  "name": "NK15068",
  "short_name": "NK15068",
- "start_url": "./",
+ "start_url": "front/",
  "scope": "./",
  "display": "minimal-ui",
  "theme_color": "#8a1c2b",

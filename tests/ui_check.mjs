@@ -28,7 +28,7 @@ const C_ROUTES = ["/crime/", "/crime/new-kensington/", "/crime/arnold/", "/crime
 const WORDS = { 400: ["/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell/", "/crashes/", "/towns/new-kensington/",
   "/towns/arnold/", "/towns/lower-burrell/", "/history/", "/lost-pets/"],
   300: ["/crime/", "/numbers/", "/calendar/", "/news/", "/eat/", "/towns/", "/about/", "/privacy/", "/sources/", "/history/people/"],
-  200: ["/"] };
+  200: ["/front/"] };
 
 const results = [];
 const ok = (n, msg) => results.push({ n, pass: true, msg });
@@ -66,13 +66,14 @@ async function page(ctx, url, { errors } = {}) {
 
 const build = JSON.parse(await (await fetch(`${BASE}/data/build.json`)).text());
 const ROUTES = build.files.filter((f) => f.endsWith("index.html") || f === "404.html")
-  .map((f) => (f === "404.html" ? "/404.html" : "/" + f.replace(/index\.html$/, "")));
+  .map((f) => (f === "404.html" ? "/404.html" : "/" + f.replace(/index\.html$/, "")))
+  .filter((r) => r !== "/"); // "/" is the front door (two links, forwards to the live map, no guide frame): check 21
 const INDEXABLE = (await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<loc>[^<]+<\/loc>/g).map((l) => new URL(l.slice(5, -6)).pathname);
 
 // 1 — home layout budgets
 if (want(1)) {
   const ctx = await context(P);
-  const p = await page(ctx, `${BASE}/`);
+  const p = await page(ctx, `${BASE}/front/`);
   await p.waitForTimeout(600);
   const m = await p.evaluate(() => {
     const b = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().bottom + scrollY : null; };
@@ -83,7 +84,7 @@ if (want(1)) {
   check(1, m.cal !== null && m.cal <= 844, `home P first calendar row bottom ${m.cal} <= 844`);
   await ctx.close();
   const cd = await context(D);
-  const q = await page(cd, `${BASE}/`);
+  const q = await page(cd, `${BASE}/front/`);
   const d = await q.evaluate(() => ({
     tels: [...document.querySelectorAll(".nums a.tel")].map((a) => a.getBoundingClientRect().bottom),
     pets: document.querySelector("#pets-box")?.getBoundingClientRect().bottom ?? null,
@@ -134,7 +135,7 @@ if (want(3)) {
 if (want(4)) {
   const ctx = await context(P);
   const bad = [];
-  for (const r of ["/", "/numbers/", "/lost-pets/", "/crime/", "/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell/",
+  for (const r of ["/front/", "/numbers/", "/lost-pets/", "/crime/", "/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell/",
     "/towns/new-kensington/", "/towns/arnold/", "/towns/lower-burrell/"]) {
     const p = await page(ctx, BASE + r);
     const small = await p.evaluate(() => [...document.querySelectorAll("a.tel")].filter((a) => a.offsetParent)
@@ -322,7 +323,7 @@ if (want(13)) {
 // 14 — when GitHub is unreachable and there is no snapshot, never claim the board is empty
 if (want(14)) {
   const ctx = await context(P, { gh: "fail" });
-  const home = await page(ctx, `${BASE}/`);
+  const home = await page(ctx, `${BASE}/front/`);
   await home.waitForTimeout(1500);
   const h = await home.locator("#pets-box").innerText();
   const lp = await page(ctx, `${BASE}/lost-pets/`);
@@ -337,11 +338,11 @@ if (want(14)) {
 if (want(15)) {
   const ctx = await context(P, { scheme: "dark" });
   const bad = [];
-  for (const r of ["/", "/lost-pets/", "/crime/"]) {
+  for (const r of ["/front/", "/lost-pets/", "/crime/"]) {
     const p = await page(ctx, BASE + r);
     const bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     if (bg === "rgb(255, 255, 255)") bad.push(`${r} background ${bg}`);
-    if (r === "/") {
+    if (r === "/front/") {
       const src = await p.evaluate(() => [...document.querySelectorAll("picture.themed img")].map((i) => i.currentSrc));
       if (!src.length || !src.every((s) => s.endsWith("-dark.svg"))) bad.push(`locator ${JSON.stringify(src)}`);
     }
@@ -392,6 +393,34 @@ if (want(20)) {
   check(20, r.found && !r.lost, `found steps visible (${r.found}), lost hidden (${!r.lost})`);
   check(20, /police/i.test(r.first), `first Call now row: ${JSON.stringify(r.first.slice(0, 60))}`);
   await ctx.close();
+}
+
+// 21 — the front door: "/" forwards to the live map (the same on a first visit and on any later one), /?guide to the guide's front page
+if (want(21)) {
+  const ctx = await context(P);
+  await ctx.route(/\/live\/hub\//, (r) => r.fulfill({ contentType: "text/html", body: "<title>map</title>" })); // only the address matters here
+  const go = async (url) => {
+    const p = await ctx.newPage();
+    await p.goto(url);
+    await p.waitForURL((u) => u.pathname !== "/", { timeout: 5000 }).catch(() => {});
+    const u = new URL(p.url());
+    await p.close();
+    return u.pathname + u.search + u.hash;
+  };
+  const first = await go(`${BASE}/`), again = await go(`${BASE}/`), guide = await go(`${BASE}/?guide=1`), hash = await go(`${BASE}/#something`);
+  const five = await go(`${BASE}/#five`);
+  check(21, first === "/live/hub/", `/ first visit -> ${first}`);
+  check(21, again === "/live/hub/", `/ second visit -> ${again}`);
+  check(21, five === "/live/hub/#five", `/#five -> ${five}`);
+  check(21, guide === "/front/", `/?guide=1 -> ${guide}`);
+  check(21, hash === "/live/hub/#something", `/#something -> ${hash}`);
+  await ctx.close();
+  const nj = await context(P, { js: false });
+  const q = await page(nj, `${BASE}/`);
+  const links = await q.locator("main a").evaluateAll((as) => as.map((a) => [a.textContent.trim(), a.getAttribute("href")]));
+  check(21, JSON.stringify(links) === JSON.stringify([["Open the live map", "live/hub/"], ["The guide: news, calendar, lost pets, phone numbers", "front/"]]),
+    `no JavaScript: two links ${JSON.stringify(links)}`);
+  await nj.close();
 }
 
 await browser.close();

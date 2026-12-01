@@ -50,6 +50,7 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   year, months_reported, population, violent, property; `policing.agencies`: name, covers, address, officers,
   officers_year). Its crime card links to `/crime/`. If that file's shape changes, tell the map's builder: the lists
   would drop rows or say the record could not be read.
+- `/` forwards to the live map (`scripts/nkpages/pages_front.py`); the guide's front page is `/front/`.
 - `scripts/build_pages.py` + `scripts/nkpages/` — the page generator (stdlib only; must not import build_data or
   build_safety): `routes.py` (every page), `shell.py` (head, masthead, bar, footer, ad slots), `fmt.py` (escaping,
   AP dates, credits, tel links, `public()`), one `pages_*.py` per group of pages, plus sentences, charts, calendar,

@@ -1387,7 +1387,7 @@ def sources(D, R):
 
 def not_found(D, R):
     links = [("/lost-pets/", "Lost pets"), ("/numbers/", "Phone numbers"), ("/calendar/", "Calendar"),
-             ("/crime/", "Crime"), ("/map/", "Map"), ("/", "Front page")]
+             ("/crime/", "Crime"), ("/map/", "Map"), ("/front/", "Front page")]
     lis = "".join(f'<li><a class="go" href="{rel(R, p)}">{t} ›</a></li>' for p, t in links)
     form = (f'<form class="sitesearch nf-search" role="search" action="{rel(R, "/search/")}" method="get">'
             '<label for="nfq">Search 15068</label><span class="sf-row">'

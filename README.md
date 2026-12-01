@@ -29,7 +29,8 @@ server or API key.
 
 | Address | What it is |
 | --- | --- |
-| `/` | This week: the lost-pets box, the next three dates, numbers to keep, the crime answer, latest news |
+| `/` | The front door: forwards to the live map (`/?guide` goes to `/front/`) and keeps nothing on the device |
+| `/front/` | The guide's front page. This week: the lost-pets box, the next three dates, numbers to keep, the crime answer, latest news |
 | `/lost-pets/` | Who to call first, the board, the first-48-hours checklist; `post/` and `flyer/` |
 | `/numbers/` | Every police, city hall, library, school and animal number, tap to call, prints on one sheet |
 | `/calendar/` | Fridays on Fifth, council nights, deadlines and yearly events, sorted by next date |
