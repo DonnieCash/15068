@@ -23,6 +23,7 @@ DIR_STATIC = 100
 POSTER = ("/poster/15068-roads.svg", "/poster/15068-roads-dark.svg")
 LOCATOR = ("/img/15068-locator.svg", "/img/15068-locator-dark.svg")
 ATTRIB = "Map data © OpenStreetMap contributors · Overture Maps · US Census · AWS Terrain Tiles"
+HINT = "Tap a place for details."
 
 
 # --------------------------------------------------------------------------- shared pieces
@@ -113,6 +114,7 @@ def map_page(D, R):
         'autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search the map" aria-controls="results">'
         '<button type="button" class="filter-btn" id="filter-btn" aria-expanded="false" aria-controls="chips">Filter</button>'
         '</div>'
+        f'<p class="map-hint" id="map-hint">{esc(HINT)}</p>'
         '<div class="results" id="results" aria-label="Search results"></div>'
         '<div class="chips" id="chips" role="group" aria-label="Show one type of place"></div>'
         '</div>'

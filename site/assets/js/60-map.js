@@ -10,6 +10,9 @@
   const { $, $$, esc, fmt } = S;
   const isPhone = () => matchMedia("(max-width: 719px)").matches;
   const DOWNTOWN = [-3350, -40];
+  /* the first view of /map/: the outlines of Arnold, New Kensington and Lower Burrell (site/data/base.json, core towns) plus about 3%.
+     tests/test_pages_map.py checks that it still holds all three */
+  const TOWNS_BOX = [-4500, -5950, 4900, 3300];
   const TOWN_NAME = { Allegheny: "Allegheny Township" };
   const townName = (t) => TOWN_NAME[t] || t;
   const plural = (n, one, many) => (n === 1 ? one : many || one + "s");
@@ -67,6 +70,7 @@
     if (!NK || !ex || !canvas || !card) return;
     const cap = loading && loading.querySelector("figcaption");
     const Q = S.qs();
+    const hintOff = () => ex.setAttribute("data-hint-off", "");
     let meta, W, places, streets;
     try {
       [meta, W, places, streets] = await Promise.all([NK.getJSON("meta.json"), NK.loadWorld({ keepLines: true }),
@@ -74,6 +78,7 @@
     } catch (e) {
       console.warn(e);
       if (cap) cap.textContent = "The map data didn't load just now. Check your connection and reload the page.";
+      hintOff(); // no map to tap
       return;
     }
     places.forEach((p, i) => { p.id = i; });
@@ -81,7 +86,7 @@
     /* a "Use my location" spot: while it is on screen the view never goes into ?at= (it would give the position away) */
     let located = null;
     const map = new NK.Map2D(canvas, W, {
-      initial: [-5200, -1700, -1400, 1700], scaleEl: $("#scale"), hold: true,
+      initial: TOWNS_BOX, scaleEl: $("#scale"), hold: true,
       onSelect: (p) => pick(p),
       onView: (v) => {
         if (located) {
@@ -93,6 +98,8 @@
       },
     });
     map.hold = true;
+    /* the hint ("Tap a place for details") goes with the first touch, key, wheel turn or focus */
+    ["pointerdown", "keydown", "wheel", "focusin"].forEach((t) => ex.addEventListener(t, hintOff, { once: true, capture: true, passive: true }));
     map.setData(places, streets);
     NK.getTerrain(meta).then((T) => { map.terrain = T; map.dirty = true; }).catch((e) => console.warn(e));
     NK.loadBuildings(W).then((b) => { map.bld = b; map.dirty = true; }).catch((e) => console.warn(e));
