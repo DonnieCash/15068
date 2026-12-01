@@ -1,6 +1,6 @@
 NK15068 live map, drop-in build: the folder live/ goes into the repository as site/live/ (docs/GITHUB-STEPS-2026-11-29.md)
-Built (UTC): 2026-11-30 17:09:11
-Files listed: 87 (MANIFEST.txt itself is not listed)
+Built (UTC): 2026-11-30 18:36:57
+Files listed: 88 (MANIFEST.txt itself is not listed)
 Base address: https://nk15068.com/
 Owner settings applied: 9
 
@@ -46,8 +46,9 @@ a0aeb44069bbda3a66c55296a5b917c3d93182dd7ea95b720d0fd4716d8df340  211628  hub/da
 649666c937cb2480910ac96c0a35eeb447f29eedec2c6880898b0b6e24d68a11  50500  hub/data/roads.bin
 268862b15c37b6834636d301b989e3ed3d26199f201768d3d8bc23f664188cf8  794352  hub/data/terrain.bin
 7d6acc4eb6fb064424f47b66c35ea494bf20a238bc8ff923e19b523ab1b22c02  30099  hub/data/trees.bin
-b70a2b5a0489922f4a42ec96941b08ff2c01fc7fb4d5a4e37e5492098b1a3264  3003  hub/five/five.css
-cc5cf548518a6b145cc58abd6c9e4b69b3ee3f88c6df0ae7dd12f2f579329d2d  9989  hub/five/five.js
+c5bb08017568c21fa2b36956835724d0ef1a885083894ad91622b166554560db  58  hub/five/config.json
+8f6a0680a3bbf92ee3399ccb1b029077e469f53376ceccead2c207a2085f6a1e  3224  hub/five/five.css
+2a311770fcb8c524972a117109f0e09985dbb80a96b42539ff95aeb02efe32e8  14950  hub/five/five.js
 b364b66995db68ccdf5955421057988756ec1440a5aad6425f6722fbf6ae3a12  2550  hub/geo.js
 48604ba383e9d08940cc410fc6564711aa691a2c24179b59b0db49c04b736eb8  12643  hub/hub.css
 f5d8abda4c7b0ac49d391745d593d1744745561cdeb8ac9d752428f5320b1db7  59463  hub/hub.js
@@ -55,8 +56,8 @@ ad9c8dd511e2ad5aa35afbcbc63c1d887c4c02a629cb073d77733786df2238ca  3697  hub/inde
 9a70b7a539764c9e2ff366229c0d6111e857c0ec1d660006f2331da769fb2a76  7042  hub/labels.js
 6840b679630339b34ae0a75b6f145426ba5fdcd7d4156f43d1a40b79c771ad13  4195  hub/legal/legal.css
 19e62fb1c93e8aef9bb1e65ef00d9ed8fb1ea051ea9ea7e1788c0154d88a003e  2626  hub/legal/legal.js
-7b7cd858e2973e8921e9fbae5587269dddf11a5ce3d358bb684e99a6cd070cbb  9192  hub/legal/privacy.html
-9aa2cae1b227f38386a56c315b51a7c4d31585df518ff307106e557751adf65d  10650  hub/legal/terms.html
+825ac0d819c485368f6bd169c680586121bcec47195cae2795ebb155ae4a33aa  9759  hub/legal/privacy.html
+7f0b69d8229594f9e9b50d5cf0040c174bb9adc741c7907e66149ac4289377af  10796  hub/legal/terms.html
 62738c76d8b48c4ec6045692b5727c051624dcd73a870e67e936954b8dde0356  13677  hub/lib/clean.js
 eee5dd19c3eeb812db9406ceae34a2592ffe6ad99f3a29d596f9240ca265a486  28  hub/market/claims.json
 638f1b7fb5282bca3c7dc0d1e56daa988188e59548b484d7fc87bb2c253f1164  2248  hub/market/config.json
