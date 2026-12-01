@@ -14,7 +14,7 @@ CORE_TOWNS = ("New Kensington", "Arnold", "Lower Burrell")
 TOWN_SLUGS = {"New Kensington": "new-kensington", "Arnold": "arnold", "Lower Burrell": "lower-burrell"}
 SLUG_TOWNS = {v: k for k, v in TOWN_SLUGS.items()}
 # research files synced into site/data/ (as public_copy(), with build_data.dump's serializer)
-SYNCED = ("civic", "history", "pets")
+SYNCED = ("civic", "history", "pets", "economy")
 
 
 def read_json(p, default=None):
@@ -71,6 +71,7 @@ def DATES(D):
         "pets": D["pets"]["compiled"],
         "safety": D["safety"].get("generated") or meta,
         "changelog": (D["changelog"][0]["date"] if D["changelog"] else meta),
+        "economy": ((D.get("economy") or {}).get("_meta") or {}).get("compiled"),
     }
 
 
