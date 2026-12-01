@@ -177,6 +177,13 @@ class HomePages(unittest.TestCase):
         self.assertIn("As of Wednesday, Sept. 23", flat(m))
         self.assertIn('href="../calendar/#fridays-on-fifth"', rows[0])  # the front page is one level down: /front/
 
+    def test_expected_dates_are_explained_on_the_front_page(self):
+        week = re.search(r'<section class="week".*?</section>', self.home, re.S).group(0)
+        rows = re.findall(r'<li class="cal-row".*?</li>', outside_template(week), re.S)
+        has_rule = any("(expected)" in r for r in rows)
+        self.assertEqual("Dates marked expected follow a regular schedule" in flat(week), has_rule)
+        self.assertTrue(has_rule, "the fixture shows a council row, so the note must be there")
+
     def test_home_numbers_module(self):
         nums = re.search(r'<section class="nums".*?</section>', self.home, re.S).group(0)
         self.assertIn("data-keep-above", nums)

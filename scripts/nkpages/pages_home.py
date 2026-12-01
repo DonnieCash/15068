@@ -20,6 +20,7 @@ from .fmt import esc
 from .shell import rel, site_url
 
 OVERTURE = "https://overturemaps.org"
+EXPECTED_NOTE = "Dates marked expected follow a regular schedule. Check with the city before you go."
 GAP_LINE = "Trash, recycling, potholes and snow: we don't have public-works numbers yet. Call your city hall."
 
 
@@ -441,6 +442,7 @@ def _week(D, R, items):
             '<h1 id="week-h">This week in 15068</h1>'
             f'<p class="dateline">As of {fmt.ap_long(today, year=False)}</p>'
             f'<ol class="cal" id="cal-rows">{lis}</ol>'
+            + (f'<p class="cal-note">{EXPECTED_NOTE}</p>' if any(i["kind"] == "rule" for i in first) else "")
             + (f'<template id="cal-more">{"".join(home_row(i, R, today, target(i)) for i in spare)}</template>'
                if spare else "")
             + f'<p class="go-line"><a class="go" href="{rel(R, "/calendar/")}">Full calendar ›</a></p></section>')
