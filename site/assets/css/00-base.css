@@ -160,7 +160,12 @@ h1 + .deck { max-width: 44ch; margin-bottom: 18px; }
 .tagline { font: 400 14px/1.35 var(--f-sans); color: var(--ink-2); padding-bottom: 2px; }
 /* inside .tagline (a fourth child of .flag would take the search box's column) */
 .byline { display: block; font: 400 12.5px/1.3 var(--f-sans); color: var(--muted); margin-top: 2px; }
-.byline a { color: inherit; }
+/* the padding makes each link a 44 px place to tap; the equal negative margin keeps the line where it was */
+.byline a { color: inherit; display: inline-block; padding: 14px 3px; margin: -14px -3px; }
+.by-links { white-space: nowrap; }
+/* from 720 to 939 px the tagline's column is 91 to 158 px wide: the line would wrap to five and push the masthead down.
+   The same two links are in the footer and under More */
+@media (min-width: 720px) and (max-width: 939px) { .byline { display: none; } }
 .ear { border: 1px solid var(--line); padding: 8px 12px; font: 400 12.5px/1.4 var(--f-sans); color: var(--ink-2); max-width: 30ch; }
 .ear b { display: block; color: var(--ink); font-weight: 700; }
 @media (max-width: 719px) { .ear { display: none; } .flag { grid-template-columns: 1fr; gap: 6px; padding-block: 14px 12px; } }
