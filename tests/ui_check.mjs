@@ -425,6 +425,53 @@ if (want(21)) {
   await nj.close();
 }
 
+// 22 — "Send this page": the share sheet gets the page's own address; with no share sheet the address is copied; without
+// scripts there is no dead button; and the control never sits on the first screen
+if (want(22)) {
+  const CANON = { "/crime/": "https://nk15068.com/crime/", "/lost-pets/": "https://nk15068.com/lost-pets/", "/numbers/": "https://nk15068.com/numbers/" };
+  for (const [r, canon] of Object.entries(CANON)) {
+    // a browser with a share sheet (a visitor who arrived from Facebook: the tracking parameter must not travel on)
+    const ctx = await context(P);
+    await ctx.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d); }; });
+    const p = await page(ctx, `${BASE}${r}?fbclid=abc`);
+    const b = p.locator("[data-share-page]");
+    check(22, (await b.count()) === 1 && (await b.isVisible()), `${r}: one visible Send this page control`);
+    const box = await b.boundingBox();
+    check(22, box && box.y > 844 && box.height >= 40, `${r}: below the first screen (y ${box && Math.round(box.y)}) and ${box && Math.round(box.height)} px tall`);
+    await b.click();
+    const got = await p.evaluate(() => window.__shared);
+    check(22, got.length === 1 && got[0].url === canon && !!got[0].title && !!got[0].text, `${r}: shared ${JSON.stringify(got[0] && got[0].url)}`);
+    check(22, (await p.locator(".share-msg").innerText()) === "", `${r}: nothing to say after the share sheet`);
+    await ctx.close();
+    // a browser without one (Facebook's in-app browser, most desktops): the address is copied, and the page says so
+    const c2 = await context(P);
+    await c2.addInitScript(() => {
+      window.__copied = [];
+      Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__copied.push(t); } }, configurable: true });
+    });
+    const q = await page(c2, `${BASE}${r}`);
+    await q.locator("[data-share-page]").click();
+    await q.waitForTimeout(200);
+    const copied = await q.evaluate(() => window.__copied);
+    check(22, copied.length === 1 && copied[0] === canon, `${r}: copied ${JSON.stringify(copied[0])}`);
+    check(22, (await q.locator(".share-msg").innerText()) === "Link copied", `${r}: says Link copied`);
+    await c2.close();
+    // no scripts: no button
+    const nj = await context(P, { js: false });
+    const n = await page(nj, `${BASE}${r}`);
+    check(22, !(await n.locator("[data-share-page]").isVisible()), `${r}: hidden without JavaScript`);
+    await nj.close();
+  }
+  const ctx = await context(P);
+  for (const r of ["/front/", "/map/", "/calendar/", "/crime/blotter/"]) {
+    const p = await page(ctx, BASE + r);
+    check(22, (await p.locator("[data-share-page]").count()) === 0, `${r}: no Send this page control`);
+    await p.close();
+  }
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? "ok  " : "FAIL"} #${r.n} ${r.msg}`);

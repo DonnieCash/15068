@@ -17,7 +17,7 @@ from . import pets as P
 from . import sentences as S
 from .data import CORE_TOWNS, TOWN_SLUGS, updated
 from .fmt import esc
-from .shell import rel, site_url
+from .shell import rel, share_bar, site_url
 
 OVERTURE = "https://overturemaps.org"
 EXPECTED_NOTE = "Dates marked expected follow a regular schedule. Check with the city before you go."
@@ -305,7 +305,8 @@ def numbers(D, R):
             f'<div class="ncards" id="ncards">{"".join(cards)}</div>'
             f'<p class="gapline">{esc(GAP_LINE)}</p>'
             '<p class="n-print"><button type="button" class="btn-line inline" id="n-print" hidden>Print this list</button></p>'
-            '</div>')
+            + share_bar(D, R)
+            + '</div>')
     return {"body": body}
 
 

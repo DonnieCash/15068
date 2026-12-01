@@ -12,7 +12,7 @@ from . import pets as P
 from .data import updated
 from .fmt import esc
 from .routes import dynamic
-from .shell import page_html, rel, site_url
+from .shell import page_html, rel, share_bar, site_url
 
 # --------------------------------------------------------------------------- research items
 
@@ -318,6 +318,7 @@ def lost_pets(D, R):
 </div>
 {card}
 <div class="lp-main">
+{share_bar(D, R)}
 <section class="board-sec" id="board" aria-labelledby="board-h" data-state="{state}"{f' data-fetched="{esc(fetched)}"' if fetched else ""}{P.data_attrs(D)} data-pawboost="{esc(board_url(D, "^PawBoost"))}" data-petco="{esc(board_url(D, "^Petco"))}">
 <h2 class="lh board-h" id="board-h"><span>The board</span><span class="board-count" id="board-count">{count}</span></h2>
 <p id="pets-status" role="status">{status_text(D, state, fetched, R)}</p>

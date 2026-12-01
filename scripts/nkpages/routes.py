@@ -113,8 +113,9 @@ ROUTES = [
           "Arnold and Lower Burrell, Pa. (ZIP 15068).",
           "This week in 15068", "I", "-", S_HOME, ALL_DATES, "pages_home", "home", nav="home"),
     Route("/lost-pets/", "lost-pets", "Lost or found a pet in New Kensington, Arnold or Lower Burrell?" + BRAND,
-          "Who to call first, the free 15068 lost and found board, and what to do in the first 48 hours. "
-          "Animal Protectors: 724-339-7388.",
+          # the number first: a share card or a search result that is cut short still shows it
+          "Animal Protectors: 724-339-7388. Who to call first, the free 15068 lost and found board, and what to do "
+          "in the first 48 hours.",
           "Lost or found a pet in 15068?", "I", "-", ("pubs", "nkmap", "pets", "app"), ("pets",),
           "pages_pets", "lost_pets", nav="lost-pets"),
     Route("/lost-pets/post/", "lost-pets-post", "Post a lost or found pet" + BRAND,

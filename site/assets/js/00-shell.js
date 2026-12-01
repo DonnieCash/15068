@@ -253,6 +253,31 @@
   /* absolute URL of a site path, for sharing */
   const abs = (path) => new URL(ROOT + String(path).replace(/^\//, ""), location.href).href;
 
+  /* ---------------- "Send this page": the phone's own share sheet, else copy the page's address ----------------
+     Runs only on a tap. Nothing is sent to us, nothing is stored and no other site is contacted. */
+  function wireSharePage() {
+    $$("[data-share-page]").forEach((b) => {
+      const bar = b.closest(".sharebar") || b;
+      const msg = bar.querySelector(".share-msg");
+      const say = (t) => {
+        if (!msg) return;
+        msg.textContent = t;
+        if (t) setTimeout(() => { if (msg.textContent === t) msg.textContent = ""; }, 6000);
+      };
+      bar.hidden = false;
+      b.addEventListener("click", async () => {
+        const d = b.dataset;
+        const url = d.url || location.href.split(/[?#]/)[0];
+        if (navigator.share) {
+          try { await navigator.share({ title: d.title || document.title, text: d.text || undefined, url }); say(""); return; }
+          catch (e) { if (e && e.name === "AbortError") return; /* the sheet was closed: nothing to say */ }
+        }
+        const shown = url.replace("https://", "").replace("http://", "");
+        say((await copy(url)) ? "Link copied" : "Couldn’t copy. The address is " + shown);
+      });
+    });
+  }
+
   const NKS = window.NKS = {
     $, $$, esc, fmt, ROOT, url: (p) => ROOT + String(p).replace(/^\//, ""),
     local, session, getJSONKey,
@@ -269,6 +294,7 @@
 
   syncTheme();
   wireMore();
+  wireSharePage();
   relabel();
   fadeWide();
   void NKS;

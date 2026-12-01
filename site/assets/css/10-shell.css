@@ -137,3 +137,8 @@ a.tel.mine { outline: 2px solid var(--ink); outline-offset: -2px; }
 .site-foot p a { color: var(--ink); }
 .foot-links a { display: inline-block; padding: 6px 0; }
 .foot-attrib { font-size: 12.5px; color: var(--muted); }
+
+/* ---------- "Send this page" (shell.share_bar): a text-sized control under the answer, not on a first screen ---------- */
+.sharebar { margin: 10px 0 0; }
+.sharebar .linkbtn { display: inline-block; font-size: 14.5px; padding: 12px 0; }
+.share-msg { font: 400 13.5px/1.3 var(--f-sans); color: var(--muted); margin-left: 8px; overflow-wrap: anywhere; }
