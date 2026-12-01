@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "dataUrl": "../../../data/economy.json",
+  "guideUrl": "../../../economy/",
+  "halls": [
+    { "slug": "new-kensington", "x": -457.7, "y": 67.9 },
+    { "slug": "arnold", "x": -535.5, "y": 1318.1 },
+    { "slug": "lower-burrell", "x": 2869.3, "y": 2402.4 }
+  ]
+}
