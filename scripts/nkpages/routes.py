@@ -169,6 +169,11 @@ ROUTES = [
     Route("/eat/", "eat", "Where to eat and drink in New Kensington, Arnold and Lower Burrell" + BRAND,
           "{n_eat} restaurants, bars, bakeries and clubs in ZIP 15068 with a published write-up.",
           "Where to eat and drink in 15068", "I", "-", S_BASIC, ("civic", "meta"), "pages_towns", "eat", nav="eat"),
+    Route("/economy/", "economy", "City money in New Kensington, Arnold and Lower Burrell" + BRAND,
+          "Debt clocks, budgets side by side and a game to balance the books for New Kensington, Arnold and "
+          "Lower Burrell, from each city's own reports.",
+          "Where the money goes in New Kensington, Arnold and Lower Burrell", "I", "-", S_BASIC, ("economy",),
+          "pages_economy", "economy", nav="more"),
     Route("/map/", "map", "Map of ZIP 15068: New Kensington, Arnold and Lower Burrell" + BRAND,
           "Search {n_places} places and {n_streets} streets on a map drawn from open data, with lost pets, police "
           "incidents and serious crashes.",

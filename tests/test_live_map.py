@@ -1,6 +1,7 @@
 """The live map (site/live/) against the guide: the few things the two must agree on.
 
-site/live/ is placed whole from a separate build and is not generated (CLAUDE.md), so nothing here checks its code.
+site/live/ is placed whole from a separate build and is not generated (CLAUDE.md), so nothing here checks its code,
+apart from the city money layer (hub/econ/), which is kept in this repository and checked below.
 These tests read its settings and its scripts and pin what it shares with the guide: the links it makes into the
 guide's pages, what it keeps on a visitor's device (the guide's privacy page has to name it), and that its offers
 are open only while a visitor can complete one. Each is wrong only in front of a visitor, and each comes back with a
@@ -150,6 +151,44 @@ class WhatTheMapKeepsOnTheDevice(unittest.TestCase):
             self.assertNotRegex(p.read_text(encoding="utf-8"), r"document\.cookie|indexedDB|\bcaches\.|serviceWorker",
                                 f"{p.relative_to(LIVE).as_posix()} keeps something outside local and session "
                                 "storage: /privacy/ has to say so")
+
+
+@unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
+class CityMoneyLayer(unittest.TestCase):
+    """The city money layer (hub/econ/) is kept in this repository, not in the map's pack (CLAUDE.md, the owner's rule
+    change of 2026-11-30). A new pack placed whole drops the folder or its line in places.live.json: this fails then."""
+
+    def test_the_layer_is_there_and_started(self):
+        for f in ("econ.js", "econ.css", "config.json"):
+            self.assertTrue((HUB / "econ" / f).is_file(), f"site/live/hub/econ/{f} is missing: put it back (CLAUDE.md)")
+        self.assertIn("econ/econ.js", setting("places.live.json")["extensions"],
+                      '"econ/econ.js" is missing from the extensions in site/live/hub/places.live.json: put it back')
+
+    def test_it_reads_the_guides_file_and_links_to_the_guide(self):
+        cfg = setting("econ/config.json")
+        data = resolve(cfg["dataUrl"], "econ/econ.js")
+        self.assertEqual(data.path, "/data/economy.json")
+        self.assertIsNotNone(served(data.path), "the guide does not publish /data/economy.json (SYNCED in nkpages/data.py)")
+        page = resolve(cfg["guideUrl"], "econ/econ.js")
+        self.assertEqual(page.path, "/economy/")
+        self.assertIsNotNone(served(page.path))
+
+    def test_the_file_has_what_the_layer_reads(self):
+        d = json.loads((SITE / "data" / "economy.json").read_text(encoding="utf-8"))
+        self.assertRegex(d["about"]["compiled"], r"^\d{4}-\d{2}-\d{2}$")
+        for slug, t in d["towns"].items():
+            f = t["finance"]
+            with self.subTest(town=slug):
+                self.assertEqual(sum(i["v"] for i in f["revenue_items"]), f["revenue"])
+                self.assertEqual(sum(i["v"] for i in f["spending_items"]), f["spending"])
+                for k in ("re", "eit"):
+                    self.assertGreater(t["rates"][k]["v"], 0)
+                self.assertTrue({"assets", "liability", "funded_ratio", "year"} <= set(t["pension"]))
+
+    def test_the_city_halls_are_in_the_map(self):
+        for h in setting("econ/config.json")["halls"]:
+            self.assertIn(h["slug"], ("new-kensington", "arnold", "lower-burrell"))
+            self.assertTrue(-100000 < h["x"] < 100000 and -100000 < h["y"] < 100000)
 
 
 @unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
