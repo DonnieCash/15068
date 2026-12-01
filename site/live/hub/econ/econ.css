@@ -1,0 +1,36 @@
+/* NK15068 city money on the map (the econ layer): the top button, the pins at the city halls and the card with the clock and "Run the city" */
+.hub-root .nks-topbtn.ec-topbtn { white-space: nowrap; font-weight: 700; }
+.ec-top-short { display: none; }
+@media (max-width: 560px) { .ec-top-long { display: none; } .ec-top-short { display: inline; } }
+.ec-pins { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.ec-pin { position: absolute; left: 0; top: 0; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 2px solid #ffffff; background: #1f5135; color: #ffffff; display: grid; place-items: center; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); will-change: transform; }
+.ec-pin[hidden] { display: none; }
+.ec-pin svg { display: block; }
+.ec-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.ec-tab { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid rgba(17, 19, 24, .3); background: transparent; color: inherit; font: 650 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+.ec-tab[aria-pressed="true"] { background: var(--nks-ink, #111318); color: #ffffff; border-color: transparent; }
+.ec-label { margin: 16px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #55575e; }
+.ec-clock { margin: 4px 0 0; font: 800 34px/1.05 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: #111318; overflow-wrap: anywhere; }
+.ec-h { margin: 22px 0 0; font-size: 19px; font-weight: 780; }
+.ec-lead { margin: 8px 0 0; font-size: 15px; line-height: 1.4; }
+.ec-fine { margin: 8px 0 0; font-size: 12.5px; color: #55575e; line-height: 1.4; }
+.ec-facts { margin: 12px 0 0; display: grid; gap: 0; }
+.ec-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(17, 19, 24, .14); font-size: 14.5px; }
+.ec-facts dt { color: #33353b; } .ec-facts dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ec-ledger { margin: 12px 0 0; border-top: 2px solid #111318; border-bottom: 2px solid #111318; padding: 6px 0; }
+.ec-row { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.6; }
+.ec-row b { font-variant-numeric: tabular-nums; }
+.ec-total { font-size: 18px; border-top: 1px solid rgba(17, 19, 24, .14); }
+.ec-pos b { color: #1f6b3d; } .ec-neg b { color: #a3401a; }
+.ec-bars { display: grid; gap: 4px; margin: 10px 0; }
+.ec-bars span { display: block; height: 10px; border-radius: 2px; transition: width .2s; }
+.ec-bar-in { background: #2f8a55; } .ec-bar-out { background: #c0561c; }
+.ec-advice { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; color: #33353b; }
+.ec-advice li + li { margin-top: 5px; }
+.ec-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; margin: 10px 0 0; font-size: 14px; }
+.ec-slider input { grid-column: 1 / -1; width: 100%; min-height: 32px; accent-color: #1f5135; }
+.ec-out { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ec-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.ec-btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1.5px solid transparent; background: var(--nks-ink, #111318); color: #ffffff; font: 700 15px/1.2 system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.ec-btn-line { background: transparent; color: var(--nks-ink, #111318); border-color: rgba(17, 19, 24, .3); }
+@media (prefers-reduced-motion: reduce) { .ec-bars span { transition: none; } }

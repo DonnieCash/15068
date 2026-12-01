@@ -2481,7 +2481,7 @@
         let line = `${e.k} ${d > 0 ? "up" : "down"} ${short(Math.abs(d))}.`;
         if (e.per && e.per.v) {
           const n = Math.abs(d) / e.per.v;
-          if (n >= 0.5) line += ` At about ${short(e.per.v)} per ${e.per.unit}, that is roughly ${n.toFixed(1)} ${e.per.unit}${n >= 1.5 ? "s" : ""} ${d > 0 ? "added" : "lost"}.`;
+          if (n >= 0.5) line += ` At about ${short(e.per.v)} per ${e.per.unit}, that is roughly ${n.toFixed(1)} ${e.per.unit}${n.toFixed(1) === "1.0" ? "" : "s"} ${d > 0 ? "added" : "lost"}.`;
         }
         adv.push(line);
       });

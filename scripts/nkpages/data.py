@@ -14,7 +14,7 @@ CORE_TOWNS = ("New Kensington", "Arnold", "Lower Burrell")
 TOWN_SLUGS = {"New Kensington": "new-kensington", "Arnold": "arnold", "Lower Burrell": "lower-burrell"}
 SLUG_TOWNS = {v: k for k, v in TOWN_SLUGS.items()}
 # research files synced into site/data/ (as public_copy(), with build_data.dump's serializer)
-SYNCED = ("civic", "history", "pets")
+SYNCED = ("civic", "history", "pets", "economy")
 
 
 def read_json(p, default=None):
@@ -56,7 +56,6 @@ def load(cfg, today, snapshot=False, site=SITE, board=None):
     for k in SYNCED:
         D[k] = read_json(RESEARCH / f"{k}.json")
     D["board"] = read_json(Path(board) if board else data / "pets-board.json") if snapshot else None
-    D["economy"] = read_json(RESEARCH / "economy.json", {}) or {}
     D["changelog"] = read_json(ROOT / "data" / "changelog.json", []) or []
     D["dates"] = DATES(D)
     return D
