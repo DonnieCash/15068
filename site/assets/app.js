@@ -1468,7 +1468,9 @@
       if (arriving) map.setView(x - offX() / s, y + offY() / s, s);
       else map.flyTo(x, y, s, { offsetX: offX(), offsetY: offY() });
     }
-    const inset = () => (isPhone() ? { top: 64, bottom: 160 } : { top: 40, bottom: 30, left: map.w >= 900 ? 410 : 0, right: 70 });
+    /* what a fitted view must stay clear of. On a phone the top is the search panel with its title and the hint line
+       (it ends 115 px down: 60-map.css; tests/test_pages_map.py checks that nothing fitted lands under it) */
+    const inset = () => (isPhone() ? { top: 116, bottom: 160 } : { top: 40, bottom: 30, left: map.w >= 900 ? 410 : 0, right: 70 });
     function fitBox(b) { if (!(arriving && atSet)) map.fitView(b, inset(), 3); }
     function fitPoints(pts, pad = 250) {
       if (!pts.length) return;
