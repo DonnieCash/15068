@@ -15,14 +15,33 @@ said is written down in `docs/ux/`.
 
 Order of work:
 1. Close the open decisions below (they block everything).
-2. First-visit fixes from `docs/ux/first-visit-brief.md` (top three only).
+2. First-visit fixes from `docs/ux/first-visit-brief.md` (top three only): pull requests #16, #17 and #18, in the
+   order under "Merge order" below.
 3. Five-person test, write down results.
 4. Announce.
 
 ## Open decisions waiting on the owner (as of 2026-12-01)
-- Open pull requests on this repository: merge or close each one. Nothing new is stacked on an unmerged branch.
-- The economy system for the live map: merge now, or look at the preview first.
 - deadstock-and-dandies domains: remove them in Cloudflare, or build a "closed" switch.
+- Every open pull request listed below: merge or close each one.
+
+### Merge order
+1. #14 (this roadmap) first.
+2. #12 (first-visit brief) any time. The brief, `docs/ux/first-visit-brief.md`, is not on `main` until it merges.
+3. The three Release 1 changes, in this order: #16 (change 2: dates), then #17 (change 3: first screen cut to two
+   or three actions, and a "who runs this" line), then #18 (change 1: a first screen at `/`). They are stacked:
+   #16 targets `main`, #17 targets #16's branch, #18 targets #17's. After each one lands, retarget the next at
+   `main`.
+4. After #18 merges, the line in `CLAUDE.md`'s Layout that says `/` forwards to the live map needs one corrected
+   sentence.
+
+### Still open, owner decides: merge or close
+- #15 Mesh export for game engines (downtown NK)
+- #13 BMX Streets map pipeline: research note
+- #10 Free billboard hours for honest feedback, by email; FMG's own words on the sponsor car
+- #9 Live map update
+- #7 Add the Desk (back office of the live map): code only, not deployed
+- #3 GTA IV adapter: tested foundation for one NK section (adapters/gtaiv)
+- #2 Spider-Man 2 adapter: parsers, CI, world research, NK manifest, reversible stage workflow
 
 ## Tiers (PROPOSED from repository names; the owner confirms or corrects)
 - Core (the world itself): 15068 (site and live map), NKDrive-Core, CitySample.
