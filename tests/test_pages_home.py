@@ -185,7 +185,13 @@ class HomePages(unittest.TestCase):
         self.assertTrue(has_rule, "the fixture shows a council row, so the note must be there")
 
     def test_front_page_says_who_runs_it_and_the_phone_bar_has_three_errands(self):
-        by = re.search(r'<p class="byline">(.*?)</p>', self.home, re.S).group(1)
+        # the line sits inside the tagline: the flag is a three-column grid (nameplate, tagline, search box), and a
+        # fourth child would push the search box onto a second row
+        flag = re.search(r'<div class="page flag">(.*?)</div></header>', self.home, re.S).group(1)
+        self.assertEqual(re.findall(r'<(a|p|form)\b[^>]*class="(nameplate|tagline|ear sitesearch)"', flag),
+                         [("a", "nameplate"), ("p", "tagline"), ("form", "ear sitesearch")])
+        self.assertEqual(len(re.findall(r"<p\b", flag)), 1, "the tagline is the flag's only paragraph")
+        by = re.search(r'<p class="tagline">[^<]*<span class="byline">(.*?)</span></p>', self.home, re.S).group(1)
         self.assertIn("An independent guide to ZIP 15068", by)
         self.assertIn('href="../about/"', by)
         self.assertIn('href="../contact/"', by)

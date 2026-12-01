@@ -78,18 +78,20 @@ def _utility(D, R, upd, long_date):
 
 def byline(D, R):
     """Who runs the site, on the front page's first screen: the publisher when site.json names one, and links to the
-    About and Contact pages. Nothing is invented: with no owner_name the line says only what About says."""
+    About and Contact pages. Nothing is invented: with no owner_name the line says only what About says.
+    A span that goes INSIDE the tagline paragraph: the flag is a three-column grid (nameplate, tagline, search), and a
+    fourth child pushes the search box onto a second row."""
     n = (D["cfg"].get("owner_name") or "").strip()
     who = f" · published by {esc(n)}" if n else ""
-    return (f'<p class="byline">An independent guide to ZIP 15068{who} · <a href="{rel(R, "/about/")}">About</a> · '
-            f'<a href="{rel(R, "/contact/")}">Contact</a></p>')
+    return (f'<span class="byline">An independent guide to ZIP 15068{who} · <a href="{rel(R, "/about/")}">About</a> · '
+            f'<a href="{rel(R, "/contact/")}">Contact</a></span>')
 
 
 def masthead(D, R, upd):
     if R.page == "home":
         return ('<header class="masthead home">' + _utility(D, R, upd, True) +
                 '<div class="page flag"><a class="nameplate" href="./">NK15068</a>'
-                '<p class="tagline">New Kensington · Arnold · Lower Burrell</p>' + byline(D, R)
+                f'<p class="tagline">New Kensington · Arnold · Lower Burrell{byline(D, R)}</p>'
                 + _search_form(R, "hq", "ear sitesearch") + '</div></header>')
     util = "" if R.page in ("map", "map3d") else _utility(D, R, upd, False).replace('class="utility"', 'class="utility w720"', 1)
     return ('<header class="masthead inner">' + util +
