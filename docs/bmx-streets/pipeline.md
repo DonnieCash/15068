@@ -1,54 +1,71 @@
 # BMX Streets custom map pipeline: research note
 
-Status: **incomplete. Primary sources could not be opened in this session.** Research date: 2026-12-01.
+Status: **partly verified.** Research date: 2026-12-01. Sources opened in this session are cited beside each answer. Mod.io pages are JavaScript apps, so they were read in headless Chromium. Steam pages were read with `curl`.
 
-## Access check
+Most sources are community guides from 2024 to 2026 by map makers, not developer documentation. No official map guide was found.
 
-- Web search worked, but only returned links and short snippets. Snippets are leads, not verified facts.
-- Opening pages failed. `curl` to `store.steampowered.com` got `CONNECT tunnel failed, response 403` from the agent proxy. A fetch agent given eight URLs (mod.io, Steam store and community pages, a Reddit mirror, Nexus Mods, a guide site, bmxunion.com) got a DNS failure (`getaddrinfo ENOTFOUND`) on every one.
-- So the developer docs, Steam page, Workshop and mod.io were not read. Per the brief, nothing below is marked verified.
-
-## Questions
+## Answers
 
 ### 1. Official custom-map support on PC?
-**Not verified.** Search snippets say community maps are hosted on mod.io (`mod.io/g/bmxs`) and that players copy the unzipped map folder into a local maps folder. A 2024 Steam thread (`steamcommunity.com/app/871540/discussions/0/7845908402039767655`, seen only in search) says maps are on mod.io, not Steam Workshop.
-- Not verified: Is mod.io an official integration, or only a file host? One snippet says in-game download "will be integrated"; is it live?
+- Steam lists "Mod Support" among the key features; there is no Steam Workshop. Developer and publisher: Mash Games; release date Apr 4, 2024. <https://store.steampowered.com/app/871540/>
+- Players say maps are on mod.io, not Steam, and that they copy the downloaded folder into the game's maps folder. <https://steamcommunity.com/app/871540/discussions/0/7845908402039767655>
+- mod.io is the hub for maps and mods: "Upload and share community content for BMX Streets." <https://mod.io/g/bmxs>
+- Partly verified: the mod.io FAQ says premium mods "can easily buy … directly in-game", and mentions a modding section with maps. It is undated. <https://mod.io/g/bmxs/r/mash-marketplace-faq>
+- Older: a May 2024 Steam guide says mod.io was "still not" in the game, so players used MelonLoader DLL mods. <https://steamcommunity.com/sharedfiles/filedetails/?id=3251301985> (The comments say it is out of date.)
 
 ### 2. Authoring tool, engine, version, template
-**Not verified.** Searches for an official map editor or Unity SDK found nothing. The MobyGames listing names a replay editor and tweak system, not a map editor.
-- Not verified: Is there an official authoring tool or template? Which engine and exact version? Where is it downloaded?
+- Unity **"2022.3.0f1"** ("version 2022.3.0f1 is required"). The guide is by Rishawny, updated for "SDK V2", listed Sep 12, 2025. <https://mod.io/g/bmxs/r/how-to-make-map-bmx-streets-ruen>
+- Template: import the SDK through Unity Hub ("ADD SDK V2"). It opens a base map you can delete or replace. Lighting is set on the "Sky and Fog Volume" object. Same guide.
+- The console guide calls the SDK "MASHBOX SDK". <https://mod.io/g/bmxs/r/how-to-put-ur-map-on-console-for-dummies>
+- Not verified: the SDK file itself (it is an attachment on the guide page, not opened).
 
-### 3. Inputs: formats, scale, axes, collision, tags, spawns, lighting
-**Not verified.** No source on these was opened. A guide snippet gives only a placement path, `Documents/BMX Streets/Maps`, and the folder name is spelled two ways across snippets.
-- Not verified: file format and package contents; scale and axis convention; collision; grind or ride surface tags; spawn points; lighting.
+### 3. Build output, scale, collision, tags, spawns, lighting
+- Build: in Unity, "Build AssetBundles" on the scene. Copy the output file "testmap" from `StreamingAssets` into the game's custom maps folder. Same guide.
+- Console build: the exporter's "Publish Map" window has three checkboxes, "PC, PLAYSTATION, XBOX"; ticking all three publishes to each. <https://mod.io/g/bmxs/r/how-to-put-ur-map-on-console-for-dummies> (community claim)
+- Folder: `Documents\BMX Streets\Maps`. The Steam guide gives `C:\Users\<name>\OneDrive\Documents\BMX Streets\Maps`. In game, pause and open "Carte" to list maps. <https://steamcommunity.com/sharedfiles/filedetails/?id=3215469269>, <https://steamcommunity.com/sharedfiles/filedetails/?id=3216861844>
+- Grinds: one map maker says grinds "wont work on most rails" because they "do not want to add colliders to everything." This is one author's remark, not a spec. <https://mod.io/g/bmxs/m/university-mappie>
+- Not verified: scale and axes, collision setup, grind or ride tags, spawn points, lighting limits.
 
-### 4. Limits: size, polygons, file size, performance
-**Not verified.** One snippet says some community maps are incompatible with the current version. No caps or performance advice were found.
+### 4. Size and performance limits
+- Mod.io file sizes (the uploaded zip, not in-game memory): The Alley Original 1.54 GB (free PC version); Shred Cavern 717.6 MB; Fireside Dome V2 560.4 MB. <https://mod.io/g/bmxs>
+- No cap was found. Not verified: size limits, polygon or performance guidance.
 
 ### 5. Packaging, local testing, publishing
-**Not verified.** A Steam snippet says mod maps "work in experimental" but the main map is not playable there (a user claim).
-- Not verified: required package layout and manifest; local test steps; mod.io publish process.
+- Uploads are one zip per platform, named like `mod_6342230_windows_8_20260903_.zip`. <https://mod.io/g/bmxs/m/the-alley>
+- Local test (community guide): compile, copy, launch the menu, and load the map. Same guide as Q2.
+- Not verified: the required package layout or manifest; the mod.io upload steps; the partner and content rules (linked, not opened: <https://mod.io/g/bmxs/r/marketplace-partner-program>, <https://mod.io/g/bmxs/r/premium-mods-content-guidelines>).
 
 ### 6. Platforms and authoring OS
-**Not verified.** A 2024 Steam commenter says mod.io also works on consoles and Steam Workshop does not; that is a guess. The Steam snippet lists Windows 8+, 6 GB RAM, GTX 950 and 30 GB storage, with no console or authoring-OS statement.
-- Not verified: console support; whether authoring needs Windows.
+- mod.io lists **Windows, XBOX Series X/S and PlayStation 5** for BMX Streets. <https://mod.io/g/bmxs>
+- Console maps must be built with the SDK. The Alley's author says the free PC version "wont work" on console "due to not being built using the sdk." <https://mod.io/g/bmxs/m/the-alley>
+- Authoring: every guide uses Windows paths and Unity Hub on Windows. Mac authoring was not confirmed.
 
-### 7. Real-city or large community maps
-**Not verified.** A 2019 BMX Union snippet reports 10,000+ PC downloads of a community map, "SIMPLE SESSION 19". It gives no build method and no real-city map was confirmed.
-- Not verified: whether a real-city map exists and how it was built.
+### 7. Large community maps (evidence of feasible size)
+- **The Alley** (a recreation of Adrenaline Alley, Corby, England): "3 packed warehouses interlinked with 2 outdoor sections"; Windows build 249.54 MB, Xbox build 256.01 MB. <https://mod.io/g/bmxs/m/the-alley>
+- **Shred Cavern**, a large underground map, 717.6 MB. <https://mod.io/g/bmxs>
+- Build method for these is only partly known: The Alley's author says it was built with the SDK.
+
+## Not verified
+- Official developer documentation or an SDK download page.
+- Scale, axes, collision, tags, spawns, size caps, and the exact package layout.
+- Whether authoring works on macOS.
+- Whether console players can install any community map in-game, as opposed to the console build route above.
+- Whether the in-game mod.io download is live in the current build.
+
+## Still blocked
+Attempted or linked from opened pages; not reachable from this session:
+- `discord.gg`: linked from the Russian modding guide.
+- `melonwiki.xyz`: the MelonLoader download, linked from the modding guide.
+- `bmxunion.com`: the 2019 BMX Union article.
 
 ## What the owner must check on their own computer
-
-- [ ] Is BMX Streets installed on a PC, from Steam?
-- [ ] Which game version is installed? (A snippet mentions 2.0; confirm on the installed build.)
-- [ ] Does a `BMX Streets` folder with a `Maps` subfolder exist under Documents? Note the exact spelling.
-- [ ] Is any map or mod tool present in the game's files or menus?
-- [ ] Open `mod.io/g/bmxs` in a browser. Do maps load? Is there a developer note on making maps?
-- [ ] Check the Steam page and Steam news for any map-making announcement. Record the URL and date.
-- [ ] Is a Windows PC available for authoring?
+- [ ] Is BMX Streets installed from Steam on a Windows PC?
+- [ ] Does `Documents\BMX Streets\Maps` exist? Note the exact spelling and whether OneDrive redirects it.
+- [ ] Unity Hub with Unity **2022.3.0f1** installed (only if authoring).
+- [ ] Open <https://mod.io/g/bmxs/r/how-to-make-map-bmx-streets-ruen> while signed in. Download the attached SDK V2 and record its file list.
+- [ ] Does the installed game show the "Carte" map list and any mod.io content in-game?
 
 ## Hand-off
-
-- **Done:** Searched every question; recorded leads, each marked unverified.
-- **Not done:** Opening any primary source (developer docs, Steam, Workshop, mod.io, Discord). The proxy blocks Steam and DNS fails for the other hosts. Not merged.
-- **Single next step:** Allow the hosts for Steam (`store.steampowered.com`, `steamcommunity.com`), mod.io, and the developer's own docs domain in the session network settings, then re-run research so each "Not verified" item is answered from a source actually opened.
+- **Verified now:** platforms (mod.io, Steam), engine version, the template and build steps, the install folder, per-platform upload zips, and sizes of named community maps.
+- **Not verified:** the items under "Not verified" above.
+- **Single next step:** download the SDK V2 attached to the mod.io guide and read its sample scene for scale, spawn, collision and grind-tag settings.
