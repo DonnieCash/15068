@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Tell NK15068</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="contact.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Tell NK15068</h1>
+</header>
+
+<main class="wrap">
+<p>Seen a mistake on the map, or know something the town should see? Write it here. Your message goes privately to the site's owner. It is not posted anywhere.</p>
+<p class="emergency">For an emergency call 911. This form is not monitored around the clock.</p>
+
+<form id="tell" class="card form" novalidate aria-label="Tell NK15068">
+  <fieldset>
+    <legend>What is it about?</legend>
+    <label class="choice" for="k-correction"><input type="radio" name="kind" id="k-correction" value="correction" checked> <span>A correction</span></label>
+    <label class="choice" for="k-tip"><input type="radio" name="kind" id="k-tip" value="tip"> <span>A tip</span></label>
+    <label class="choice" for="k-booking"><input type="radio" name="kind" id="k-booking" value="booking"> <span>About a sponsor booking</span></label>
+    <label class="choice" for="k-other"><input type="radio" name="kind" id="k-other" value="other"> <span>Something else</span></label>
+  </fieldset>
+
+  <p id="about" class="about" hidden></p>
+  <input type="hidden" id="item" name="item" value="">
+
+  <label for="text">Your message</label>
+  <textarea id="text" name="text" rows="6" maxlength="2000" required aria-describedby="text-hint"></textarea>
+  <p id="text-hint" class="hint">At least 10 characters. Please leave out private details about other people.</p>
+
+  <label for="ref">Reference (optional)</label>
+  <input id="ref" name="ref" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ref-hint">
+  <p id="ref-hint" class="hint">The reference of a sponsor hour or a map spot, if you have one. It looks like NK-S-261130T15-K7M.</p>
+
+  <label for="contact">How to reach you (optional)</label>
+  <input id="contact" name="contact" type="text" maxlength="120" autocomplete="off" aria-describedby="contact-hint">
+  <p id="contact-hint" class="hint">Leave a way to reach you only if you want an answer. It is kept for 90 days and seen only by the site's owner.</p>
+
+  <div class="trap" aria-hidden="true">
+    <label for="website">Website (leave this empty)</label>
+    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+  </div>
+
+  <p id="problem" class="problem" role="alert"></p>
+  <button type="submit" id="send" class="primary wide">Send</button>
+</form>
+
+<section id="thanks" class="card thanks" hidden tabindex="-1" aria-labelledby="thanks-title">
+  <h2 id="thanks-title">Thank you</h2>
+  <p>Your message was sent to the site's owner. If you left a way to reach you and an answer is needed, you will hear back.</p>
+  <button type="button" id="again">Send another message</button>
+</section>
+
+<p id="result" class="status" role="status" aria-live="polite"></p>
+<noscript><p class="card">This form needs JavaScript. Turn it on for this site and open the page again.</p></noscript>
+<p><a href="/">Back to NK15068</a></p>
+</main>
+</body>
+</html>
