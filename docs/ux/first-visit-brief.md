@@ -24,9 +24,9 @@ Not design faults:
 - **3D never loaded.** The three.js module from cdn.jsdelivr.net failed (`ERR_TUNNEL_CONNECTION_FAILED`). On a real phone it probably loads; this run cannot show what the 3D scene looks like, or how long it takes on mobile data.
 - **Pet board.** The board said "No open listings right now" with no GitHub access in the sandbox. Treat that as unverified.
 
-Design problems that do not depend on the sandbox:
-- **Blank first screen.** Even on a fast connection, the front door shows a spinner-style message before anything useful.
-- **Stale date.** `/front/` says "Updated Oct. 3" on Dec. 1, two months old. "This week" lists three "(expected)" council meetings in Dec., Jan. and Feb. That reads as stale, and stale reads as abandoned.
+Problems that are in the page, with two corrections made after review:
+- **Nothing useful before the map loads.** The live map shows only "Opening the map..." until its 3D library arrives. I could not watch it arrive, so I do not know how long a real phone waits. The point stands for slow connections.
+- **Dates (corrected).** I first called "Updated Oct. 3" stale. That was the committed `site/` folder, which is frozen at `today=2026-10-03`; Cloudflare rebuilds on each push with the deploy date, and I could not reach the live site to see what it says. What is certain: "(expected)" council dates were shown without saying what "expected" means. That is fixed in Release 1 change 2.
 
 ## 3. The psychology that applies
 
@@ -55,10 +55,10 @@ Each line is: finding, then what it means here. I left out anything I could not 
 
 Size: S under a day, M a few days, L a week or more. "Live-map builder" means the change goes to whoever builds `site/live/`, not to this repository.
 
-**Release 1**
+**Release 1** (built after this brief was approved: #16 is change 2, #17 is change 3, #18 is change 1, stacked in that order)
 
 1. **Make `/` a useful first screen, not a forward.** The visitor sees a one-line purpose, three errand buttons, search and "this week" without scrolling. Principles: first impression, Hick's law, Fogg (ability). Files: `scripts/nkpages/pages_front.py`, `scripts/nkpages/pages_home.py`, `site/assets/css/40-home.css`. **M**
-2. **Keep the date honest.** Replace "Updated Oct. 3" and "(expected)" lists with the build date and only confirmed dates, with a source link; hide empty sections instead of showing "checking the board". Principles: trust (current content, disclosure). Files: `scripts/nkpages/pages_home.py`, `scripts/nkpages/calendar.py`, `scripts/nkpages/sentences.py`. **S**
+2. **Keep the dates honest.** Say what "(expected)" means on the front page (as `/calendar/` already does). Still open: check what the live pages print as their date, since nothing rebuilds on a schedule. Principles: trust (current content, disclosure). Files: `scripts/nkpages/pages_home.py`, `scripts/nkpages/calendar.py`, `scripts/nkpages/sentences.py`. **S**
 3. **Reduce the first screen to two or three actions, and add a "who runs this" line.** Cut the six-item nav to the three errands plus "More"; add one line on who runs the site with a contact link. Principles: Hick's law, trust, transparency. Files: `scripts/nkpages/shell.py`, `site/assets/css/10-shell.css`, `site/assets/js/00-shell.js`. **S**
 
 **Later**
