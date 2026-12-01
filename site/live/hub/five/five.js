@@ -100,7 +100,7 @@ export async function init(ext) {
     ext.openSheet([
       el('p', { class: 'hub-eyebrow', text: 'New Kensington, PA' }),
       el('h2', { class: 'hub-card-title fv-title', tabindex: '-1', text: 'What would you do with five minutes?' }),
-      el('p', { class: 'fv-lead' }, el('b', { text: 'Your town. Your five minutes.' }), ' For $5, tell us what you want New Kensington to see, and for five minutes this map becomes your canvas.'),
+      el('p', { class: 'fv-lead' }, el('b', { text: 'Your town. Your five minutes.' }), ' Tell us what you want New Kensington to see, and for five minutes this map becomes your canvas.'),
       el('label', { class: 'fv-label' }, el('span', { text: 'Tell us in your own words' }), idea),
       el('p', { class: 'fv-hint', text: 'Leave out phone numbers and home addresses.' }),
       el('p', { class: 'fv-label', text: 'Or start from one of these' }),
@@ -112,8 +112,8 @@ export async function init(ext) {
       el('ol', { class: 'fv-how', 'aria-label': 'How it works right now' },
         el('li', { text: 'Write your idea and send it to us. It costs nothing to ask.' }),
         el('li', { text: 'A person reads every idea. Nothing goes up by itself.' }),
-        el('li', { text: 'Launch day: a good idea earns a code for a free hour on the town billboard.' }),
-        el('li', { text: 'The five-minute takeover of the whole map opens next. It will be $5, paid only after your idea is approved.' })),
+        el('li', { text: 'Right now an hour on the town billboard is free: send your message with your honest feedback on the map.' }),
+        el('li', { text: 'The five-minute takeover of the whole map opens next. It is free for now, and every idea is read before it shows.' })),
       fine
     ], { label: 'Your town. Your five minutes.', onClose: () => { isOpen = false; topBtn.setAttribute('aria-expanded', 'false'); ext.hash.set('five', null); try { topBtn.focus({ preventScroll: true }); } catch (e) { /* the focus stays where it was */ } } });
     isOpen = true; topBtn.setAttribute('aria-expanded', 'true'); ext.hash.set('five', '1');

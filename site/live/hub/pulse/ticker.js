@@ -85,13 +85,13 @@ export function makeTicker(ext, o) {
         const nodes = [el('p', { class: 'pulse-sponsor-msg', text: (sponsor.emoji ? sponsor.emoji + ' ' : '') + (sponsor.message || '') }), sponsor.name ? el('p', { text: 'From ' + sponsor.name }) : null,
           isFinite(sponsor.end) ? el('p', { class: 'nks-dialog-fine', text: 'On the ticker until ' + clean.when(sponsor.end, tz(), { hour: 'numeric', minute: '2-digit' }) + (tz() === 'America/New_York' ? ' ET' : '') + '.' }) : null,
           href ? el('p', {}, el('a', { href, target: '_blank', rel: 'noopener noreferrer', text: 'Open ' + (clean.host(href) || 'the link') })) : null,
-          el('p', { class: 'nks-dialog-fine', text: 'A paid placement, shown for an hour. It is not an endorsement by NK15068 or the town, and the businesses on this map are not affiliated with each other.' })];
+          el('p', { class: 'nks-dialog-fine', text: 'A sponsored placement, shown for an hour. It is not an endorsement by NK15068 or the town, and the businesses on this map are not affiliated with each other.' })];
         ext.dialogNode('Sponsored message', nodes.filter(Boolean), { closeLabel: 'Close' });
       });
       chip = b;
     } else if (offer && typeof offer.open === 'function') {
       const price = clean.num(offer.price, 0, 100000, NaN);
-      const label = 'Sponsor this ticker' + (isFinite(price) ? ', $' + (Number.isInteger(price) ? price : price.toFixed(2)) + ' an hour' : '');
+      const label = 'Sponsor this ticker' + (price === 0 ? ' for free' : isFinite(price) ? ', $' + (Number.isInteger(price) ? price : price.toFixed(2)) + ' an hour' : '');
       const b = el('button', { class: 'pulse-chip pulse-chip-offer', type: 'button' }, el('span', { class: 'pulse-chip-msg', text: label }));
       b.addEventListener('click', () => { try { offer.open(); } catch (e) { console.warn('[pulse] the sponsor offer did not open', e); } });
       chip = b;

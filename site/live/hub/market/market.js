@@ -101,7 +101,7 @@ export async function init(ext) {
   function emitOffer() {
     const on = canBook();
     if (on === offerOn) return; offerOn = on;
-    ext.bus.emit('sponsor:offer', on ? { price: cfg.pay.sponsor.price, label: 'Sponsor this ticker, ' + M.money(cfg.pay.sponsor.price) + ' an hour', open: () => api.openSponsor() } : null);
+    ext.bus.emit('sponsor:offer', on ? { price: cfg.pay.sponsor.price, label: cfg.pay.sponsor.price === 0 ? 'Sponsor this ticker for free' : 'Sponsor this ticker, ' + M.money(cfg.pay.sponsor.price) + ' an hour', open: () => api.openSponsor() } : null);
   }
   // everything that depends on the rows and on the clock
   function recompute() {
