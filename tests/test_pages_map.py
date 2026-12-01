@@ -519,6 +519,30 @@ const wait = (p, ms) => p.waitForTimeout(ms);
     }
     await ctx.close();
   }
+  /* 9. a link that fits a layer on a small phone (the crash map, linked from the crime pages): no point lands under the
+     search panel, which is taller now that it shows the title and the hint */
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667]]) {
+    const ctx = await context(w, h);
+    const p = await open(ctx, "/map/?layer=crashes");
+    await wait(p, 1500);
+    out["crashFit" + w] = await p.evaluate(async () => {
+      const c = document.querySelector("#map-canvas").getBoundingClientRect(), v = NKdebug.view();
+      const meta = await (await fetch(NKS.url("data/meta.json"))).json();
+      const pts = (await (await fetch(NKS.url("data/safety.json"))).json()).crashes.points.filter((q) => q.lat != null);
+      const panel = document.querySelector("#search-panel").getBoundingClientRect();
+      const under = pts.filter((q) => {
+        const x = ((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2 + c.left;
+        const y = (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2 + c.top;
+        return x + 5 >= panel.left && x - 5 <= panel.right && y + 5 >= panel.top && y - 5 <= panel.bottom;
+      }).length;
+      const onScreen = pts.filter((q) => {
+        const x = ((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2, y = (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2;
+        return x >= 0 && x <= c.width && y >= 0 && y <= c.height;
+      }).length;
+      return { n: pts.length, under, onScreen, panelBottom: panel.bottom - c.top };
+    });
+    await ctx.close();
+  }
   if (process.env.NK_THREE) for (const [w, h] of [[1280, 800], [390, 844]]) {
     const ctx = await context(w, h);
     const p = await open(ctx, "/map/3d/");
@@ -647,6 +671,15 @@ class MapBrowser(unittest.TestCase):
             self.assertEqual(f["hintAfterTouch"], "none", w)
             self.assertGreaterEqual(f["legend"]["top"], f["panel"]["bottom"], f"pet key under the panel at {w}")
             self.assertGreaterEqual(f["pop"]["top"], f["panelAfter"]["bottom"], f"Layers list under the panel at {w}")
+
+    def test_a_fitted_layer_stays_clear_of_the_search_panel(self):
+        """The crash map on a small phone: every mapped crash is on screen and none is under the search panel."""
+        for w in (320, 360, 375):
+            f = self.r[f"crashFit{w}"]
+            self.assertGreater(f["n"], 100, w)
+            self.assertEqual(f["onScreen"], f["n"], f"every crash is in the fitted view at {w}")
+            self.assertGreater(f["panelBottom"], 100, f"the panel shows its title and hint at {w}")
+            self.assertEqual(f["under"], 0, f"crash points under the search panel at {w}")
 
     def test_no_console_errors(self):
         self.assertEqual(self.r["errors"], [])
