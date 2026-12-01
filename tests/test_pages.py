@@ -72,8 +72,7 @@ class Pages(unittest.TestCase):
                 continue
             with self.subTest(route=r.path):
                 p = parse(t)
-                want_h1 = 0 if r.page == "front-door" else 1  # the front door is two plain links and nothing else
-                self.assertEqual(len(p.h1), want_h1, f"{r.path}: {len(p.h1)} <h1>")
+                self.assertEqual(len(p.h1), 1, f"{r.path}: {len(p.h1)} <h1>")
                 title = re.search(r"<title>(.*?)</title>", t, re.S).group(1)
                 self.assertNotIn(title, titles, f"duplicate title with {titles.get(title)}")
                 titles[title] = r.path

@@ -395,7 +395,7 @@ if (want(20)) {
   await ctx.close();
 }
 
-// 21 — the front door: "/" forwards to the live map (the same on a first visit and on any later one), /?guide to the guide's front page
+// 21 — the front door: "/" is a page (errands, search, the map offered), not a forward; /?guide goes to the guide's front page, a Facebook link (?fbclid) stays
 if (want(21)) {
   const ctx = await context(P);
   await ctx.route(/\/live\/hub\//, (r) => r.fulfill({ contentType: "text/html", body: "<title>map</title>" })); // only the address matters here
@@ -409,8 +409,10 @@ if (want(21)) {
   };
   const first = await go(`${BASE}/`), again = await go(`${BASE}/`), guide = await go(`${BASE}/?guide=1`), hash = await go(`${BASE}/#something`);
   const five = await go(`${BASE}/#five`);
-  check(21, first === "/live/hub/", `/ first visit -> ${first}`);
-  check(21, again === "/live/hub/", `/ second visit -> ${again}`);
+  const fb = await go(`${BASE}/?fbclid=abc`);
+  check(21, first === "/", `/ first visit stays -> ${first}`);
+  check(21, again === "/", `/ second visit stays -> ${again}`);
+  check(21, fb === "/?fbclid=abc", `/?fbclid=abc stays -> ${fb}`);
   check(21, five === "/live/hub/#five", `/#five -> ${five}`);
   check(21, guide === "/front/", `/?guide=1 -> ${guide}`);
   check(21, hash === "/live/hub/#something", `/#something -> ${hash}`);
@@ -418,8 +420,8 @@ if (want(21)) {
   const nj = await context(P, { js: false });
   const q = await page(nj, `${BASE}/`);
   const links = await q.locator("main a").evaluateAll((as) => as.map((a) => [a.textContent.trim(), a.getAttribute("href")]));
-  check(21, JSON.stringify(links) === JSON.stringify([["Open the live map", "live/hub/"], ["The guide: news, calendar, lost pets, phone numbers", "front/"]]),
-    `no JavaScript: two links ${JSON.stringify(links)}`);
+  check(21, JSON.stringify(links.slice(0, 3).map((l) => l[1])) === JSON.stringify(["lost-pets/", "numbers/", "crime/"]),
+    `no JavaScript: the three errands come first ${JSON.stringify(links)}`);
   await nj.close();
 }
 

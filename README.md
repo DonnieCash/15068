@@ -29,7 +29,7 @@ server or API key.
 
 | Address | What it is |
 | --- | --- |
-| `/` | The front door: forwards to the live map (`/?guide` goes to `/front/`) and keeps nothing on the device |
+| `/` | The front door: what the site is, three errands (pets, phone numbers, crime), search, and the live map offered below. Old anchors, `/?guide` and map queries still forward; link-tracking queries such as `?fbclid` do not. Keeps nothing on the device |
 | `/front/` | The guide's front page. This week: the lost-pets box, the next three dates, numbers to keep, the crime answer, latest news |
 | `/lost-pets/` | Who to call first, the board, the first-48-hours checklist; `post/` and `flyer/` |
 | `/numbers/` | Every police, city hall, library, school and animal number, tap to call, prints on one sheet |

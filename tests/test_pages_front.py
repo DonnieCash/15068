@@ -1,7 +1,8 @@
 """The front door (/) and the guide's front page (/front/).
 
-"/" is a small page that forwards to the live map (scripts/nkpages/pages_front.py); the guide's own front page lives at
-/front/, and every link that means "the front page of the guide" goes there. Nothing else moved.
+"/" is a small self-contained page: what the site is, three errands one tap away, a search box and an offer of the live
+map (scripts/nkpages/pages_front.py). It forwards only the old anchors, ?guide, and queries the map may read. The
+guide's own front page lives at /front/, and every link that means "the front page of the guide" goes there.
 
 Run with the other page tests: python -m unittest tests.test_pages_front
 """
@@ -57,14 +58,22 @@ class FrontDoor(unittest.TestCase):
         # the share picture is the live map's own file, which the pack places
         self.assertTrue((ROOT / "site/live/hub/og/og-image.jpg").exists())
 
-    def test_without_javascript_two_plain_links_and_nothing_else(self):
-        self.assertEqual([(tag, a.get("href")) for tag, a in self.p.tags if tag == "a"],
-                         [("a", "live/hub/"), ("a", "front/")])
-        self.assertEqual(" ".join("".join(self.p.main_text).split()), f"{PF.LINK_MAP} {PF.LINK_GUIDE}")
-        self.assertEqual(PF.LINK_MAP, "Open the live map")
-        self.assertEqual(PF.LINK_GUIDE, "The guide: news, calendar, lost pets, phone numbers")
-        self.assertEqual(self.p.h1, [])
-        for tag in ("nav", "header", "footer", "form", "img", "button", "ins", "aside"):
+    def test_without_javascript_the_errands_are_plain_links(self):
+        links = [(a.get("href")) for tag, a in self.p.tags if tag == "a"]
+        self.assertEqual(links[:3], ["lost-pets/", "numbers/", "crime/"])  # the three errands come first
+        self.assertEqual([h for h in links if h.startswith("tel:")], ["tel:+17243397388"])  # the shelter, one tap
+        self.assertEqual(links.index("live/hub/") > 2, True)  # the 3D map is offered after the errands, not instead
+        self.assertIn("front/", links)
+        for h in ("about/", "contact/"):
+            self.assertIn(h, links)
+        text = " ".join("".join(self.p.main_text).split())
+        self.assertIn(PF.PURPOSE, text)
+        self.assertEqual(self.p.h1, ["NK15068"])
+        self.assertIn(PF.LINK_MAP, text)
+        self.assertIn(PF.LINK_GUIDE, text)
+        self.assertIn('<form role="search" action="search/" method="get">', self.t)
+        self.assertNotIn("published by", text)  # site.json names no owner; nothing is invented
+        for tag in ("img", "ins", "aside", "header", "footer"):
             self.assertNotIn(f"<{tag}", self.t, tag)
 
     def test_loads_nothing_and_shows_no_ads(self):
@@ -75,7 +84,9 @@ class FrontDoor(unittest.TestCase):
         for needle in ("adsbygoogle", "pagead2", "googlesyndication", 'class="adslot', "fonts.googleapis"):
             self.assertNotIn(needle, t)
         ads = build("ads")
-        self.assertEqual((ads / "index.html").read_text(encoding="utf-8"), t)  # same page with ads switched on
+        on = (ads / "index.html").read_text(encoding="utf-8")  # the same page with ads switched on (and an owner named)
+        self.assertIn(" · published by Test Owner", on)
+        self.assertEqual(on.replace(" · published by Test Owner", ""), t)
 
     def test_links_are_relative_so_any_base_path_works(self):
         self.assertNotIn('href="/', self.t)
@@ -127,14 +138,19 @@ class ForwardingScript(unittest.TestCase):
         ("guide among others", "?a=1&guide=1", "", {}, "front/", {}),
         ("guide keeps a hash", "?guide=1", "#pets-box", {}, "front/#pets-box", {}),
         ("not the guide: a longer name", "?guidebook=1", "", {}, "live/hub/?guidebook=1", {}),
-        ("a first visit goes straight to the map, and nothing is stored", "", "", {}, "live/hub/", {}),
-        ("a later visit is the same, and what the site has stored is left alone", "", "", {"nk-theme": "dark"}, "live/hub/", {"nk-theme": "dark"}),
-        ("the query goes on to the map", "?ref=x", "", {}, "live/hub/?ref=x", {}),
+        ("a first visit stays on the page, and nothing is stored", "", "", {}, None, {}),
+        ("a later visit is the same, and what the site has stored is left alone", "", "", {"nk-theme": "dark"}, None, {"nk-theme": "dark"}),
+        ("a Facebook link stays on the page", "?fbclid=abc123", "", {}, None, {}),
+        ("so do the other link-tracking parameters", "?utm_source=fb&utm_medium=post&gclid=1&igshid=2&ref=x&mc_cid=3&fb_action_ids=4", "", {}, None, {}),
+        ("a query the map may read goes on to it", "?s=foo", "", {}, "live/hub/?s=foo", {}),
+        ("a map query among tracking ones still goes", "?fbclid=abc&s=foo", "", {}, "live/hub/?fbclid=abc&s=foo", {}),
+        ("a tracking name that is only a prefix of a map one", "?refx=1", "", {}, "live/hub/?refx=1", {}),
         ("the invitation's own address still opens it", "", "#five", {}, "live/hub/#five", {}),
         ("any other hash", "", "#something", {}, "live/hub/#something", {}),
-        ("hash with a query", "?ref=x", "#something", {}, "live/hub/?ref=x#something", {}),
-        ("storage unreadable", "", "", "throws-get", "live/hub/", {}),
-        ("storage full or blocked", "", "", "throws-set", "live/hub/", {}),
+        ("a bare # stays on the page", "", "#", {}, None, {}),
+        ("hash with a tracking query", "?fbclid=x", "#something", {}, "live/hub/?fbclid=x#something", {}),
+        ("storage unreadable", "", "", "throws-get", None, {}),
+        ("storage full or blocked", "", "", "throws-set", None, {}),
     ] + [(f"old one-page anchor #{k}", "", f"#{k}", {}, v, {}) for k, v in shell.LEGACY_ANCHORS.items()] + [
         ("an old anchor beats the guide flag", "?guide=1", "#map", {}, "map/", {}),
         ("a prototype name is not an anchor", "", "#constructor", {}, "live/hub/#constructor", {}),
@@ -162,7 +178,7 @@ class ForwardingScript(unittest.TestCase):
         for (name, s, h, st, want_to, want_store), g in zip(self.CASES, got):
             with self.subTest(case=name):
                 self.assertEqual(g["to"], want_to)
-                self.assertEqual(g["calls"], 1, "location.replace is called exactly once")
+                self.assertEqual(g["calls"], 0 if want_to is None else 1, "location.replace is called once, or not at all")
                 self.assertEqual(g["store"], want_store)
 
 
