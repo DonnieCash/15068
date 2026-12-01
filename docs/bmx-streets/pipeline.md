@@ -33,7 +33,9 @@ Most sources are community guides from 2024 to 2026 by map makers, not developer
 ### 5. Packaging, local testing, publishing
 - Uploads are one zip per platform, named like `mod_6342230_windows_8_20260903_.zip`. <https://mod.io/g/bmxs/m/the-alley>
 - Local test (community guide): compile, copy, launch the menu, and load the map. Same guide as Q2.
-- Not verified: the required package layout or manifest; the mod.io upload steps; the partner and content rules (linked, not opened: <https://mod.io/g/bmxs/r/marketplace-partner-program>, <https://mod.io/g/bmxs/r/premium-mods-content-guidelines>).
+- Selling a map needs the Partner Program: "3 mods created and listed" (maps or gear), then approval by the team. Free uploads are not described as needing it. <https://mod.io/g/bmxs/r/marketplace-partner-program>
+- A premium mod must "work on all the dedicated platforms" once approved. Mash Games approves what can be sold. <https://mod.io/g/bmxs/r/premium-mods-content-guidelines>, <https://mod.io/g/bmxs/r/mash-marketplace-faq>
+- Not verified: the required package layout or manifest; the mod.io upload steps for a free map.
 
 ### 6. Platforms and authoring OS
 - mod.io lists **Windows, XBOX Series X/S and PlayStation 5** for BMX Streets. <https://mod.io/g/bmxs>
