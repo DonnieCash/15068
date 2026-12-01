@@ -1,7 +1,7 @@
 {
   "enabled": true,
   "dataUrl": "../../../data/safety.json",
-  "crimeUrl": "../../crime/",
+  "crimeUrl": "../../../crime/",
   "years": 6,
   "stations": [
     { "agency": "New Kensington Police Department", "x": -461.1, "y": 98.1 },

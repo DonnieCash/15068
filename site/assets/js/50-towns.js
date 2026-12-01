@@ -114,7 +114,9 @@
     if (!b) return;
     b.hidden = false;
     b.addEventListener("click", () => {
-      [S.local, S.session].forEach((st) => st.keys().filter((k) => k.startsWith("nk-")).forEach((k) => st.del(k)));
+      // the guide's keys begin "nk-"; the live map (site/live/) shares this storage: "nks-" and, for its pets cache, "nk15068:"
+      const mine = (k) => ["nk-", "nks-", "nk15068:"].some((p) => String(k).startsWith(p));
+      [S.local, S.session].forEach((st) => st.keys().filter(mine).forEach((k) => st.del(k)));
       delete document.documentElement.dataset.theme;
       S.syncTheme();
       S.setBadge(0);

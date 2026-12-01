@@ -1157,6 +1157,9 @@ LOCAL_KEYS = [
     ("nk-seen-pets", "when you last looked at the lost and found board, so new listings can be marked"),
     ("nk-seen-news", "which news briefs you&rsquo;ve seen, so new ones can be marked &ldquo;New to you&rdquo;"),
     ("nk-checklist", "which steps you ticked on the lost-pet checklist"),
+    # kept by the live map (site/live/hub/hub.js), which shares this site's storage; tests/test_live_map.py pins it
+    ("nks-time:hub", "the time of day the live map is drawn in (day, golden hour, dusk or night); the live map saves "
+                     "it whenever it opens, and again when you change it"),
 ]
 SESSION_KEYS = [
     ("nk-visit-prev", "the time of your previous visit, kept only until you close the tab"),
@@ -1183,19 +1186,36 @@ def privacy(D, R):
              "them, on GitHub and on this site. To take yours down, close the issue on GitHub; it drops off the board "
              "at the next update. Only share contact details you&rsquo;re comfortable posting publicly. The form "
              "removes house numbers from the &ldquo;last seen near&rdquo; line.</p>")
+    # A deploy with --snapshot puts the board into the pages, and pets.js then asks GitHub only when that copy is
+    # stale. A build without one (nk15068.com, built by Cloudflare Pages: CLAUDE.md) has no copy, so every page that
+    # shows listings asks GitHub each time it opens: the front page, Lost pets, the town pages, the map and search.
+    if D.get("board") is not None:
+        github_api = ("<b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing "
+                      "or more than a day old, to read the open posts.")
+    else:
+        github_api = ("<b>api.github.com</b> on the pages that show lost and found listings (the front page, Lost "
+                      "pets, the town pages, the map and search), to read the open posts.")
     hosts = [
-        "<b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page, for the typefaces.",
+        # (the guide's pages; the live map and its own pages load no fonts from outside)
+        "<b>Google Fonts</b> (fonts.googleapis.com and fonts.gstatic.com) on every page of the guide, for the "
+        "typefaces.",
         "<b>cdnjs.cloudflare.com</b> only on the 3D map page, for the three.js graphics library.",
         "<b>jsDelivr</b> (cdn.jsdelivr.net) only on the live map, for the three.js graphics library.",
-        "<b>api.github.com</b> only when the lost and found board&rsquo;s copy on this site is missing or more than a "
-        "day old, to read the open posts.",
+        github_api,
         "<b>GitHub</b> for pet photos attached to posts, and when you choose to post or open a listing there.",
         "<b>Google Maps</b> only when you tap Directions on the map.",
         "<b>The National Weather Service</b> (api.weather.gov) only on the live map, when that feed is switched on.",
         "<b>The U.S. Geological Survey</b> (waterservices.usgs.gov) only on the live map, when that feed is switched on.",
         "<b>Google Sheets</b> (docs.google.com, googleusercontent.com) only on the live map, when that feed is "
         "switched on.",
-        "<b>GitHub Pages</b>, which hosts the site and, like any web host, keeps server logs of requests.",
+        # nk15068.com is served by Cloudflare Pages, with Cloudflare Web Analytics switched on for the zone (CLAUDE.md)
+        # (Cloudflare adds the script to the pages it serves; three pages of the live map allow only the site's own
+        #  scripts and refuse it, so this does not say "on every page")
+        "<b>Cloudflare Web Analytics</b> (static.cloudflareinsights.com and cloudflareinsights.com): a script that "
+        "Cloudflare adds to this site&rsquo;s pages. It counts page visits and measures how fast pages load. "
+        "Cloudflare&rsquo;s own privacy notice applies to it.",
+        "<b>Cloudflare</b>, which hosts the site (Cloudflare Pages) and, like any web host, keeps server logs of "
+        "requests. It may set a cookie that it needs to keep the site safe and working.",
     ]
     if ads:
         hosts.append("<b>Google&rsquo;s ad servers</b> (googlesyndication.com and related Google domains) on the "
@@ -1220,8 +1240,10 @@ def privacy(D, R):
                   f"<p>{live_ads}</p>")
     else:
         adtext = f"<p>The guide shows no ads. {live_ads}</p>"
-    forget = ("<p>To clear every setting this site has stored on this device, tap the button. It removes each "
-              "<code>nk-</code> item from local and session storage.</p>"
+    # the prefixes are the ones site/assets/js/50-towns.js removes: the guide's keys, the live map's, and its pets cache
+    forget = ("<p>To clear every setting this site has stored on this device, tap the button. It removes every item of "
+              "the guide and of the live map from local and session storage; their names begin with "
+              "<code>nk-</code>, <code>nks-</code> or <code>nk15068:</code>.</p>"
               '<p><button type="button" class="btn-line inline" id="forget" hidden>Forget my settings</button></p>'
               '<p class="fine" id="forget-msg" role="status"></p>'
               "<p class=\"fine\">You can also clear them in your browser&rsquo;s settings by deleting this site&rsquo;s data.</p>")

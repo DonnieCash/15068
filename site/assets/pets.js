@@ -2,11 +2,13 @@
    Backends, chosen at run time:
    - inside the Claude artifact viewer: a shared `db` store (each viewer writes only
      their own document, everyone reads all of them);
-   - anywhere else (GitHub Pages): open GitHub issues made with the "Lost or found pet"
-     issue form. The deploy writes them to data/pets-board.json (scripts/snapshot_pets.py);
-     that snapshot is trusted while it is at most 26 hours old, and only otherwise does the
-     page ask GitHub's public API. If the API fails and there is no snapshot, the board says
-     it doesn't know (state "unknown"); it never claims the board is empty.
+   - anywhere else (the site): open GitHub issues made with the "Lost or found pet"
+     issue form. A deploy with --snapshot writes them to data/pets-board.json
+     (scripts/snapshot_pets.py); that snapshot is trusted while it is at most 26 hours old, and
+     only otherwise does the page ask GitHub's public API. A build without a snapshot
+     (nk15068.com, built by Cloudflare Pages) has no such file, so there the page asks the API
+     each time it opens. If the API fails and there is no snapshot, the board says it doesn't
+     know (state "unknown"); it never claims the board is empty.
    Locations are street + cross street, placed from the site's own road data.
    scripts/nkpages/pets.py holds exact Python ports of cleanNear, streetKeys, stripHouse, realDay,
    realTime, sanitize, parseIssue, streetKey, buildIndex and geocodeNear (tests/test_pages_pets.py
