@@ -37,12 +37,28 @@ def sec(sid, title, body, cls=""):
 
 
 def dateline(D, R, lead):
-    return f'<p class="dateline">{lead} · Updated {fmt.ap_date(updated(D, R.dates))}</p>'
+    # the date stays in one piece: a long lead used to wrap between "Oct." and "3, 2026" on a 360 px phone
+    return f'<p class="dateline">{lead} · <span class="nw">Updated {fmt.ap_date(updated(D, R.dates))}</span></p>'
 
 
 def fbi_years(D):
     ys = [y["year"] for a in D["safety"]["fbi"]["agencies"] for y in a["years"]]
     return min(ys), max(y["year"] for a in D["safety"]["fbi"]["agencies"] for y in S.series(a))
+
+
+def dept_lead(D, town, fallback_year):
+    """The department page's dateline lead: who reported the figures, and through which year, in the words of the
+    front page's crime lead and of the short answer under it ("New Kensington police reported ...").
+    Kept short on purpose: with the Updated date it is two lines on a 320 px phone, as the old line was, so the call
+    box under it stays where it was (tests/ui_check.mjs, check 26)."""
+    ag = S.agency(D, town)
+    a, _ = S.latest_pair(ag)
+    if not a:
+        return f"FBI figures through {fallback_year}"
+    name = (ag or {}).get("agency") or ""
+    # a city's own department is "<city> police", as everywhere on the page; any other agency keeps its full name
+    who = f"{town} police" if name in ("", f"{town} Police Department") else f"the {name}"
+    return f"What {esc(who)} reported to the FBI, through {a['year']}"
 
 
 def fbi_credit(extra=""):
@@ -365,7 +381,7 @@ def crime_hub(D, R):
             f'<p><a class="go" href="{rel(R, "/crime/blotter/")}">All {fmt.num(len(latest))} incidents in the police '
             'blotter ›</a></p>')
     cy0, cy1 = S.crash_years(D)
-    crash = (f'<p>{esc(S.crash_lead(D)[0])}</p>'
+    crash = (f'<p>{esc(S.crash_lead(D)[0])}</p>{fmt.credit_line(safety["crashes"].get("source"))}'
              f'<p><a class="go" href="{rel(R, "/crashes/")}">Serious and fatal crashes, {cy0}–{cy1} ›</a></p>')
     depts = "".join(
         f'<li><a class="go" href="{rel(R, "/crime/" + TOWN_SLUGS[t] + "/")}">{esc(t)} ›</a>'
@@ -374,7 +390,7 @@ def crime_hub(D, R):
     srcs = [FBI_URL, safety["crashes"].get("source")] + [i.get("src") for i, _ in latest]
     body = (
         '<div class="page crime-hub">'
-        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, f'FBI figures through {y1}')}"
+        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, esc(S.fbi_through(D)) or f'FBI figures through {y1}')}"
         f'<div class="top-grid">{numbers_line(D, R)}'
         + sec("short", "The short answer", short, "top-main") + "</div>"
         + sec("side", "The latest year, side by side", box_score(D, R))
@@ -383,7 +399,7 @@ def crime_hub(D, R):
         + sec("property", f"Property crime since {y0}", prop)
         + sec("latest", "Latest in the police blotter", blot)
         + sec("crashes", "Serious crashes", crash)
-        + sec("depts", "Department reports", f'<ul class="dept-links">{depts}</ul>')
+        + sec("depts", "Department reports", f'<ul class="dept-links">{depts}</ul>{fbi_credit()}')
         + f'<details class="about-data" id="about"><summary>About these numbers</summary>{method_html(D)}</details>'
         + "<!--AD:end-->"
         + sources_line(srcs)
@@ -457,7 +473,7 @@ def crime_dept(D, R):
             + [i.get("src") for i, _ in mine] + [safety["crashes"].get("source")])
     body = (
         f'<div class="page crime-dept">'
-        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, f'FBI figures through {y1}')}"
+        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, dept_lead(D, town, y1))}"
         f'<div class="top-grid">{contact_box(D, R, town)}<div class="top-main">{lead}</div></div>'
         + sec("violent", f"Violent crime since {y0}", violent)
         + sec("property", "Property crime", prop)
