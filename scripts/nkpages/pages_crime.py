@@ -37,7 +37,8 @@ def sec(sid, title, body, cls=""):
 
 
 def dateline(D, R, lead):
-    return f'<p class="dateline">{lead} · Updated {fmt.ap_date(updated(D, R.dates))}</p>'
+    # the date stays in one piece: a long lead used to wrap between "Oct." and "3, 2026" on a 360 px phone
+    return f'<p class="dateline">{lead} · <span class="nw">Updated {fmt.ap_date(updated(D, R.dates))}</span></p>'
 
 
 def fbi_years(D):
@@ -46,14 +47,18 @@ def fbi_years(D):
 
 
 def dept_lead(D, town, fallback_year):
-    """The department page's dateline lead: who reported the figures, and through which year (the same plain words
-    as the front page's crime lead)."""
+    """The department page's dateline lead: who reported the figures, and through which year, in the words of the
+    front page's crime lead and of the short answer under it ("New Kensington police reported ...").
+    Kept short on purpose: with the Updated date it is two lines on a 320 px phone, as the old line was, so the call
+    box under it stays where it was (tests/ui_check.mjs, check 26)."""
     ag = S.agency(D, town)
     a, _ = S.latest_pair(ag)
     if not a:
         return f"FBI figures through {fallback_year}"
-    name = (ag or {}).get("agency") or town + " Police Department"
-    return f"What the {esc(name)} reported to the FBI, through {a['year']}"
+    name = (ag or {}).get("agency") or ""
+    # a city's own department is "<city> police", as everywhere on the page; any other agency keeps its full name
+    who = f"{town} police" if name in ("", f"{town} Police Department") else f"the {name}"
+    return f"What {esc(who)} reported to the FBI, through {a['year']}"
 
 
 def fbi_credit(extra=""):
@@ -354,15 +359,19 @@ def stats_table(D, town):
 
 
 def hub_card_line(D):
-    """The share card's one-line answer for /crime/, from sentences the site already prints: the front page's
-    headline, who reported the figures, and the small-numbers note when it applies. '' when there are no figures."""
+    """The share card's answer for /crime/: the front page's headline and who reported the figures, then the two
+    cautions the pages give with it: which cities are compared by monthly average (on the front page the rows under
+    the headline say so; a card has no rows), and the small-numbers note when it applies. A preview is cut short, so
+    the answer and its source come first.
+    '' (the card keeps the page's plain description) when there are no figures, or when a partial year makes the
+    headline say "rose" over a lower count: that sentence is only fair with its numbers beside it."""
     rows = S.home_crime_rows(D)
-    if not rows:
+    if not rows or not S.headline_stands_alone(D):
         return ""
-    line = S.home_crime_headline(rows) + ", according to each police department's reports to the FBI."
-    if any(S.small_numbers(D, t) for t in CORE_TOWNS):
-        line += " " + S.SMALL_NOTE
-    return line
+    parts = [S.home_crime_headline(rows) + ", according to each police department's reports to the FBI.",
+             S.monthly_note(S.partial_towns(D)),
+             S.SMALL_NOTE if any(S.small_numbers(D, t) for t in CORE_TOWNS) else ""]
+    return " ".join(p for p in parts if p)
 
 
 def crime_hub(D, R):
@@ -399,7 +408,7 @@ def crime_hub(D, R):
     srcs = [FBI_URL, safety["crashes"].get("source")] + [i.get("src") for i, _ in latest]
     body = (
         '<div class="page crime-hub">'
-        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, f'What each police department reported to the FBI, through {y1}')}"
+        f"<h1>{esc(R.h1)}</h1>{dateline(D, R, esc(S.fbi_through(D)) or f'FBI figures through {y1}')}"
         f'<div class="top-grid">{numbers_line(D, R)}'
         + sec("short", "The short answer", short, "top-main") + "</div>"
         + sec("side", "The latest year, side by side", box_score(D, R))

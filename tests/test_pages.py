@@ -156,7 +156,7 @@ class Pages(unittest.TestCase):
             self.assertRegex(d, r"^\d{4}-\d\d-\d\d$")
         m = json.loads((self.out / "manifest.webmanifest").read_text())
         self.assertEqual([s["url"] for s in m["shortcuts"]], ["lost-pets/", "numbers/"])
-        self.assertEqual(m["start_url"], "front/")  # an installed copy opens the guide; "/" forwards to the live map
+        self.assertEqual(m["start_url"], "front/")  # an installed copy opens the guide's front page, not the front door
 
     def test_links_resolve(self):
         for r in ROUTES:

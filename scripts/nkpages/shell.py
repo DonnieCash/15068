@@ -83,14 +83,16 @@ def _utility(D, R, upd, long_date):
 
 
 def byline(D, R):
-    """Who runs the site, on the front page's first screen: the publisher when site.json names one, and links to the
-    About and Contact pages. Nothing is invented: with no owner_name the line says only what About says.
-    A span that goes INSIDE the tagline paragraph: the flag is a three-column grid (nameplate, tagline, search), and a
-    fourth child pushes the search box onto a second row."""
+    """Who runs the site, on the front page's first screen: 'Published by NAME' when site.json names a publisher, else
+    what About says ('An independent guide to ZIP 15068'), then the About and Contact links. Nothing is invented.
+    One or the other, not both: the line has to fit one line of a phone (the front page has layout budgets,
+    tests/ui_check.mjs check 1).
+    A span that goes INSIDE the tagline paragraph, after a space: the flag is a three-column grid (nameplate, tagline,
+    search), and a fourth child pushes the search box onto a second row. The two links wrap together."""
     n = (D["cfg"].get("owner_name") or "").strip()
-    who = f" · published by {esc(n)}" if n else ""
-    return (f'<span class="byline">An independent guide to ZIP 15068{who} · <a href="{rel(R, "/about/")}">About</a> · '
-            f'<a href="{rel(R, "/contact/")}">Contact</a></span>')
+    who = f"Published by {esc(n)}" if n else "An independent guide to ZIP 15068"
+    return (f' <span class="byline">{who} · <span class="by-links"><a href="{rel(R, "/about/")}">About</a> · '
+            f'<a href="{rel(R, "/contact/")}">Contact</a></span></span>')
 
 
 def share_bar(D, R, text=None, title=None):
@@ -150,10 +152,12 @@ def secbar(D, R):
 
 def more(D, R):
     L = lambda p, t, c="": f'<a href="{rel(R, p)}"{f" class={chr(34)}{c}{chr(34)}" if c else ""}>{t}</a>'
+    # on a phone Calendar and Map are here, not in the bar, so the mark for "you are on this page" comes with them
+    here = lambda p, t, nav: L(p, t).replace(">", ' aria-current="page">', 1) if R.nav == nav else L(p, t)
     rows = [
         ('m-only', _search_form(R, "mq")),
         ("", L(GUIDE_HOME, "Front page")),
-        ("m-only", L("/calendar/", "Calendar") + " · " + L("/map/", "Map")),
+        ("m-only", here("/calendar/", "Calendar", "calendar") + " · " + here("/map/", "Map", "map")),
         ("", "Towns: " + " · ".join([L("/towns/new-kensington/", "New Kensington"), L("/towns/arnold/", "Arnold"),
                                      L("/towns/lower-burrell/", "Lower Burrell")]) + " · " + L("/towns/", "All three towns")),
         ("no960", L("/news/", "News")),

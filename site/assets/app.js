@@ -239,12 +239,17 @@
   /* ---------------- share and copy ---------------- */
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+    /* the old way selects a hidden text box, which takes keyboard focus: hand it back to the control that asked */
+    const was = document.activeElement;
+    const t = Object.assign(document.createElement("textarea"), { value: text });
     try {
-      const t = Object.assign(document.createElement("textarea"), { value: text });
       t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
       document.body.appendChild(t); t.select();
-      const ok = document.execCommand("copy"); t.remove(); return ok;
-    } catch (e) { return false; }
+      return document.execCommand("copy");
+    } catch (e) { return false; } finally {
+      t.remove();
+      if (was && was !== document.body && was.focus) was.focus({ preventScroll: true });
+    }
   }
   /* resolves "shared" | "copied" | "failed" (a cancelled share sheet counts as shared) */
   async function share({ title, text, url }) {
@@ -262,10 +267,14 @@
     $$("[data-share-page]").forEach((b) => {
       const bar = b.closest(".sharebar") || b;
       const msg = bar.querySelector(".share-msg");
-      const say = (t) => {
+      let timer = 0;
+      /* "Link copied" clears itself after six seconds. keep=true leaves the words up: when copying failed, they hold
+         the address, and the visitor needs time to write it down. A newer message cancels the older one's timer. */
+      const say = (t, keep) => {
         if (!msg) return;
+        clearTimeout(timer);
         msg.textContent = t;
-        if (t) setTimeout(() => { if (msg.textContent === t) msg.textContent = ""; }, 6000);
+        if (t && !keep) timer = setTimeout(() => { msg.textContent = ""; }, 6000);
       };
       bar.hidden = false;
       b.addEventListener("click", async () => {
@@ -276,7 +285,8 @@
           catch (e) { if (e && e.name === "AbortError") return; /* the sheet was closed: nothing to say */ }
         }
         const shown = url.replace("https://", "").replace("http://", "");
-        say((await copy(url)) ? "Link copied" : "Couldn’t copy. The address is " + shown);
+        const ok = await copy(url);
+        say(ok ? "Link copied" : "Couldn’t copy. The address is " + shown, !ok);
       });
     });
   }
@@ -833,6 +843,9 @@
       if ($$(".cal-row", list).length >= 3) break;
       if (li.dataset.date >= t && !$$(".cal-row", list).some((r) => r.dataset.id === li.dataset.id)) list.appendChild(document.importNode(li, true));
     }
+    /* the line that explains "(expected)" shows exactly while an expected row is on screen */
+    const note = $("#cal-note");
+    if (note) note.hidden = !list.querySelector(".exp");
     S.relabel(list);
   }
 

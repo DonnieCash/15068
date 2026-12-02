@@ -1,4 +1,4 @@
-"""The guide's front page (/front/; "/" forwards to the live map, see pages_front.py), the phone numbers
+"""The guide's front page (/front/; "/" is the small front door, see pages_front.py), the phone numbers
 (/numbers/) and the calendar (/calendar/).
 
 Every number is computed from the data at build time: the calendar from nkpages.calendar, the crime lead from
@@ -20,7 +20,8 @@ from .fmt import esc
 from .shell import rel, share_bar, site_url
 
 OVERTURE = "https://overturemaps.org"
-EXPECTED_NOTE = "Dates marked expected follow a regular schedule. Check with the city before you go."
+# one line on a 390 px phone (345 px at 14 px, measured): the front page has a length budget (tests/ui_check.mjs, check 1)
+EXPECTED_NOTE = "Expected dates follow a regular schedule. Check first."
 GAP_LINE = "Trash, recycling, potholes and snow: we don't have public-works numbers yet. Call your city hall."
 
 
@@ -439,11 +440,18 @@ def _week(D, R, items):
     target = lambda i: i["id"] if i["id"] in ids else by_title.get(i["title"], "")
     lis = "".join(home_row(i, R, today) for i in first) or \
         '<li class="cal-none">Nothing dated on the calendar right now.</li>'
+    # The note goes with the rows on screen. The browser drops rows that have passed and tops the list up from the
+    # template (40-home.js, calRows), so the note is in the page whenever an expected row could show, hidden while none
+    # does; calRows shows and hides it with the rows.
+    note = ""
+    if any(i["kind"] == "rule" for i in first + spare):
+        hid = "" if any(i["kind"] == "rule" for i in first) else " hidden"
+        note = f'<p class="cal-note" id="cal-note"{hid}>{EXPECTED_NOTE}</p>'
     return ('<section class="week" id="week" aria-labelledby="week-h">'
             '<h1 id="week-h">This week in 15068</h1>'
             f'<p class="dateline">As of {fmt.ap_long(today, year=False)}</p>'
             f'<ol class="cal" id="cal-rows">{lis}</ol>'
-            + (f'<p class="cal-note">{EXPECTED_NOTE}</p>' if any(i["kind"] == "rule" for i in first) else "")
+            + note
             + (f'<template id="cal-more">{"".join(home_row(i, R, today, target(i)) for i in spare)}</template>'
                if spare else "")
             + f'<p class="go-line"><a class="go" href="{rel(R, "/calendar/")}">Full calendar ›</a></p></section>')
@@ -510,13 +518,12 @@ def _crime(D, R):
     rows = S.home_crime_rows(D)
     if not rows:
         return ""
-    last = max(r["year"] for r in rows)
     lis = "".join(f'<li><a class="bs-t" href="{rel(R, "/crime/" + r["slug"] + "/")}">{esc(r["town"])}</a>'
                   f'<span class="sep"> · </span><b class="bs-w">{esc(r["word"])}</b><span class="sep"> · </span>'
                   f'<span class="bs-x">{r["text"]}</span></li>' for r in rows)
     return ('<section class="home-sec crime-lead" id="crime-lead" aria-labelledby="crime-lead-h">'
             f'<h2 class="hl" id="crime-lead-h">{esc(S.home_crime_headline(rows))}</h2>'
-            f'<p class="dateline">What each police department reported to the FBI, through {last}</p>'
+            f'<p class="dateline">{esc(S.fbi_through(D))}</p>'
             f'<ul class="lead-bs">{lis}</ul>'
             + fmt.credit_line(S.FBI_SOURCE)
             + f'<p class="go-line"><a class="go" href="{rel(R, "/crime/")}">Is crime going up? The full answer ›</a></p>'

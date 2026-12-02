@@ -82,6 +82,48 @@ class Sentences(unittest.TestCase):
         top = self.ag([self.y(2019, 30), self.y(2020, 40), self.y(2021, 50)])
         self.assertIsNone(S.since(top, "violent", top["years"][-1], True))
 
+    def test_dated_property_clause_names_its_years_in_every_form(self):
+        """dated=True (the sentence that stands alone on a department page) names the year of each rate, whether the
+        rate rose, fell or held steady; without it the wording is the short answer's."""
+        p = lambda year, prop, months=12: self.y(year, 10, months=months, property=prop)
+        steady = self.ag([p(2023, 240), p(2024, 245)])  # +2% between two full years
+        self.assertEqual(S.property_clause(steady, dated=True),
+                         "Property crime held about steady at 24.5 per 1,000 in 2024 from 24.0 in 2023.")
+        self.assertEqual(S.property_clause(steady), "Property crime held about steady at 24.5 per 1,000 from 24.0.")
+        rose = self.ag([p(2023, 200), p(2024, 240)])
+        self.assertTrue(S.property_clause(rose, dated=True).startswith(
+            "Property crime rose to 24.0 per 1,000 in 2024 from 20.0 in 2023, "), S.property_clause(rose, dated=True))
+        fell = self.ag([p(2023, 240), p(2024, 200)])
+        self.assertTrue(S.property_clause(fell, dated=True).startswith(
+            "Property crime fell to 20.0 per 1,000 in 2024 from 24.0 in 2023, "), S.property_clause(fell, dated=True))
+        # a partial previous year has no comparable rate: the latest year is still named, and nothing follows "from"
+        after_gap = self.ag([p(2023, 100, months=6), p(2024, 240)])
+        s = S.property_clause(after_gap, dated=True)
+        self.assertTrue(s.startswith("Property crime rose to 24.0 per 1,000 in 2024, "), s)
+        self.assertNotIn(" from ", s)
+        # a partial latest year gets no property sentence at all
+        self.assertEqual(S.property_clause(self.ag([p(2023, 240), p(2024, 100, months=6)]), dated=True), "")
+
+    def three(self, latest, extra=None):
+        """Made-up data with one department per city, each reporting through the year given."""
+        ags = [{"agency": f"{t} Police Department", "municipality": t,
+                "years": [self.y(yr - 1, 10), self.y(yr, 12)] + (extra or {}).get(t, [])} for t, yr in latest.items()]
+        return {"safety": {"fbi": {"agencies": ags}}}
+
+    def test_the_line_over_all_three_names_no_year_a_department_did_not_report(self):
+        lead = "What each police department reported to the FBI"
+        same = self.three({"New Kensington": 2024, "Arnold": 2024, "Lower Burrell": 2024})
+        self.assertEqual(S.fbi_through(same), f"{lead}, through 2024")
+        lag = self.three({"New Kensington": 2025, "Arnold": 2024, "Lower Burrell": 2025})
+        self.assertEqual(S.fbi_through(lag), f"{lead}: New Kensington and Lower Burrell through 2025, Arnold through 2024")
+        # a row for the newest year with no months reported (as Arnold's 2019 and 2021 rows are) is not a report
+        empty_row = self.three({"New Kensington": 2025, "Arnold": 2024, "Lower Burrell": 2025},
+                               {"Arnold": [self.y(2025, 0, months=0)]})
+        self.assertEqual(S.fbi_through(empty_row), S.fbi_through(lag))
+        self.assertEqual(S.fbi_through(self.three({})), "")
+        # and the headline over the same rows already refuses to name one year for all three
+        self.assertIn("in each department's latest report", S.home_crime_headline(S.home_crime_rows(lag)))
+
     def test_small_number_note_and_words(self):
         self.assertIn("a few incidents can move a rate a lot", S.SMALL_NOTE)
         self.assertEqual(S.spell(16), "sixteen")
@@ -344,13 +386,28 @@ class CrimePages(unittest.TestCase):
 
     def test_datelines_say_who_reported_and_through_which_year(self):
         first = lambda p: flat(re.search(r'<p class="dateline">(.*?)</p>', self.page(p), re.S).group(1))
-        self.assertRegex(first("/crime/"), r"^What each police department reported to the FBI, through (19|20)\d\d · Updated ")
+        through = S.fbi_through(self.D)
+        self.assertRegex(through, r"^What each police department reported to the FBI(, through|: .+ through) (19|20)\d\d$")
+        self.assertTrue(first("/crime/").startswith(through + " · Updated "), first("/crime/"))
         for p in DEPTS:
             town = ND.SLUG_TOWNS[p.split("/")[2]]
             ag = S.agency(self.D, town)
             a, _ = S.latest_pair(ag)
-            self.assertTrue(first(p).startswith(f"What the {ag['agency']} reported to the FBI, through {a['year']} · Updated "),
+            self.assertEqual(ag["agency"], f"{town} Police Department")  # else the line names the agency in full
+            self.assertTrue(first(p).startswith(f"What {town} police reported to the FBI, through {a['year']} · Updated "),
                             first(p))
+        # the front page's crime lead carries the same line, from the same rule
+        lead = re.search(r'<section class="home-sec crime-lead".*?</section>', html_of(self.out, "/front/"), re.S).group(0)
+        self.assertEqual(flat(re.search(r'<p class="dateline">(.*?)</p>', lead, re.S).group(1)), through)
+
+    def test_the_updated_date_is_never_split_across_lines(self):
+        """The longer datelines wrap on a phone; the wrap may not fall inside "Updated Oct. 3, 2026"."""
+        for p in CRIME_PAGES:
+            m = re.search(r'<p class="dateline">(.*?)</p>', self.page(p), re.S)
+            with self.subTest(page=p):
+                self.assertRegex(m.group(1), r' · <span class="nw">Updated [A-Z][a-z]+\.? \d{1,2}, \d{4}</span>$')
+        css = (self.out / "assets/nk.css").read_text()
+        self.assertRegex(css, r"\.dateline \.nw\s*\{[^}]*white-space:\s*nowrap")
 
     def test_property_finding_names_its_years(self):
         """The property sentence that stands alone on a department page says which year each rate is from."""
@@ -366,7 +423,8 @@ class CrimePages(unittest.TestCase):
                     continue
                 self.assertIn(f"per 1,000 in {a['year']}", finding)
                 if b is not None and not S.partial(b):
-                    self.assertIn(f"in {b['year']},", finding)
+                    # "..., still lower than ..." after a rise or a fall; a full stop when the rate held steady
+                    self.assertRegex(finding, rf"from [\d.]+ in {b['year']}[,.]")
                 # the short answer keeps its own (pinned) wording: its first sentence already names the year
                 self.assertNotIn(f"per 1,000 in {a['year']} from", S.short_answer(self.D, town))
 

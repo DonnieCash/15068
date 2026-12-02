@@ -67,7 +67,7 @@ async function page(ctx, url, { errors } = {}) {
 const build = JSON.parse(await (await fetch(`${BASE}/data/build.json`)).text());
 const ROUTES = build.files.filter((f) => f.endsWith("index.html") || f === "404.html")
   .map((f) => (f === "404.html" ? "/404.html" : "/" + f.replace(/index\.html$/, "")))
-  .filter((r) => r !== "/"); // "/" is the front door (two links, forwards to the live map, no guide frame): check 21
+  .filter((r) => r !== "/"); // "/" is the front door: its own small page with no guide frame (no bar, no footer). Checks 17, 19 and 21 cover it
 const INDEXABLE = (await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<loc>[^<]+<\/loc>/g).map((l) => new URL(l.slice(5, -6)).pathname);
 
 // 1 — home layout budgets
@@ -94,6 +94,28 @@ if (want(1)) {
   await cd.close();
 }
 
+// 24 — the front page's line that explains "(expected)" shows exactly while an expected row is on screen, whatever the
+// day (the rows are trimmed and topped up on the device); and on the build day the page still fits its length budget
+if (want(24)) {
+  for (const [when, label] of [[null, "today"], ["2026-09-23T12:00:00", "the build day"], ["2026-11-20T12:00:00", "two months on"],
+    ["2031-01-01T12:00:00", "after every row has passed"]]) {
+    const ctx = await context(P);
+    const p = await ctx.newPage();
+    if (when) await p.clock.setFixedTime(new Date(when));
+    await p.goto(`${BASE}/front/`, { waitUntil: "load" });
+    await p.waitForTimeout(600);
+    const r = await p.evaluate(() => {
+      const note = document.querySelector("#cal-note");
+      return { note: !!note && getComputedStyle(note).display !== "none", rows: document.querySelectorAll("#cal-rows .cal-row").length,
+        expected: document.querySelectorAll("#cal-rows .exp").length, main: document.querySelector("main").getBoundingClientRect().bottom + scrollY };
+    });
+    check(24, r.note === (r.expected > 0), `${label}: ${r.rows} rows, ${r.expected} expected, note ${r.note ? "shown" : "hidden"}`);
+    if (label === "the build day") check(24, r.main <= 2200, `${label}: home P main bottom ${r.main} <= 2200`);
+    if (label === "after every row has passed") check(24, r.rows === 0 && !r.note, `${label}: no rows, no note`);
+    await ctx.close();
+  }
+}
+
 // 2 — the section bar fits at every width
 if (want(2)) {
   for (const w of [360, 375, 390, 720, 960, 1280]) {
@@ -107,6 +129,52 @@ if (want(2)) {
       return { bad, sw: document.documentElement.scrollWidth, iw: innerWidth };
     });
     check(2, r.bad.length === 0 && r.sw <= r.iw, `bar at ${w}: clipped ${JSON.stringify(r.bad)}, scrollWidth ${r.sw} <= ${r.iw}`);
+    await ctx.close();
+  }
+}
+
+// 25 — the front page's publisher line: it never makes the masthead taller from 720 px up (hidden from 720 to 939),
+// costs one line on a phone, and its two links are 44 px to tap. The phone bar shows three links with "Call" 44 px wide;
+// Calendar and Map are under More, marked on their own pages; the More sheet does not scroll sideways at 320 px
+if (want(25)) {
+  for (const w of [320, 360, 390, 720, 768, 820, 939, 940, 1010, 1280]) {
+    const ctx = await context({ viewport: { width: w, height: 800 } });
+    const p = await page(ctx, `${BASE}/front/`);
+    const r = await p.evaluate(() => {
+      const by = document.querySelector(".byline"), flag = document.querySelector(".flag");
+      const shown = getComputedStyle(by).display !== "none";
+      const withIt = flag.getBoundingClientRect().height;
+      const links = [...by.querySelectorAll("a")].map((a) => a.getBoundingClientRect().height);
+      const lines = shown ? Math.round(by.getBoundingClientRect().height / (parseFloat(getComputedStyle(by).fontSize) * 1.3)) : 0;
+      by.style.display = "none";
+      const without = flag.getBoundingClientRect().height;
+      by.style.display = "";
+      return { shown, added: Math.round((withIt - without) * 10) / 10, links, lines };
+    });
+    if (w >= 720) {
+      check(25, r.shown === (w >= 940), `byline at ${w}: ${r.shown ? "shown" : "hidden"}`);
+      check(25, r.added === 0, `byline at ${w} adds ${r.added} px to the masthead`);
+    } else {
+      check(25, r.shown && r.lines <= (w < 340 ? 2 : 1) && r.added <= (w < 340 ? 36 : 19), `byline at ${w}: ${r.lines} line(s), +${r.added} px`);
+      check(25, r.links.every((h) => h >= 44), `byline links at ${w} are ${JSON.stringify(r.links)} px tall`);
+    }
+    await ctx.close();
+  }
+  for (const [w, route, want] of [[320, "/calendar/", "Calendar"], [390, "/map/", "Map"], [360, "/crime/", ""]]) {
+    const ctx = await context({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true });
+    const p = await page(ctx, BASE + route);
+    const bar = await p.evaluate(() => [...document.querySelectorAll(".secbar .links a")].filter((a) => a.offsetParent).map((a) => [a.dataset.nav, Math.round(a.getBoundingClientRect().width)]));
+    check(25, JSON.stringify(bar.map((b) => b[0])) === JSON.stringify(["lost-pets", "numbers", "crime"]) && bar.every((b) => b[1] >= 44), `phone bar at ${w}: ${JSON.stringify(bar)}`);
+    await p.click(".secbar details.more > summary");
+    await p.waitForTimeout(200);
+    const s = await p.evaluate(() => {
+      const sheet = document.querySelector(".more-sheet");
+      return { sw: sheet.scrollWidth, cw: sheet.clientWidth, current: [...sheet.querySelectorAll('a[aria-current="page"]')].filter((a) => a.offsetParent).map((a) => a.textContent),
+        low: [...sheet.querySelectorAll("a")].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height).filter((h) => h < 43).length };
+    });
+    check(25, s.sw <= s.cw, `More sheet at ${w}: scrollWidth ${s.sw} <= ${s.cw}`);
+    check(25, s.low === 0, `More sheet at ${w}: ${s.low} links under 43 px tall`);
+    check(25, JSON.stringify(s.current) === JSON.stringify(want ? [want] : []), `More sheet on ${route} marks ${JSON.stringify(s.current)}`);
     await ctx.close();
   }
 }
@@ -145,6 +213,34 @@ if (want(4)) {
   }
   check(4, bad.length === 0, `a.tel heights >= 44 ${bad.join("; ")}`);
   await ctx.close();
+}
+
+// 26 — the crime datelines on a phone: the line wraps, but never inside "Updated Oct. 3, 2026", and on a department
+// page the non-emergency number and 911 stay on the first screen under the longer line. (At 320 x 568 only the first
+// of the two is asked for: New Kensington's three-line heading leaves 911 at the very bottom edge there, 8 px past it
+// with this line and 11 px inside it without.)
+if (want(26)) {
+  const DEPT = ["/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell/"];
+  for (const [w, h, n] of [[320, 568, 1], [360, 740, 2], [375, 667, 2], [390, 844, 2]]) {
+    const ctx = await context({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const split = [], low = [];
+    for (const r of ["/crime/", ...DEPT, "/crime/blotter/", "/crashes/"]) {
+      const p = await page(ctx, BASE + r);
+      await p.evaluate(() => document.fonts.ready);
+      const m = await p.evaluate(() => {
+        const nw = document.querySelector(".dateline .nw");
+        const tels = [...document.querySelectorAll(".top-grid a.tel")].filter((a) => a.offsetParent).slice(0, 2);
+        return { lines: nw ? nw.getClientRects().length : 0, text: nw ? nw.textContent : "",
+          tels: tels.map((a) => Math.round(a.getBoundingClientRect().bottom)) };
+      });
+      if (m.lines !== 1 || !/^Updated \w+\.? \d+, \d{4}$/.test(m.text)) split.push(`${r}: ${m.lines} lines "${m.text}"`);
+      if (DEPT.includes(r) && (m.tels.length < 2 || m.tels.slice(0, n).some((b) => b > h))) low.push(`${r}: ${JSON.stringify(m.tels)} > ${h}`);
+      await p.close();
+    }
+    check(26, split.length === 0, `dateline at ${w}: the Updated date is in one piece ${split.join("; ")}`);
+    check(26, low.length === 0, `department pages at ${w}x${h}: ${n === 2 ? "the non-emergency number and 911" : "the non-emergency number"} on the first screen ${low.join("; ")}`);
+    await ctx.close();
+  }
 }
 
 // 5 — content without JavaScript
@@ -358,7 +454,7 @@ if (want(16) || want(17) || want(19)) {
   for (const opts of [P, D, W360]) {
     const ctx = await context(opts);
     ctx.on("request", (q) => { if (/three(\.min)?\.js/.test(q.url())) three.push(q.frame().url()); });
-    for (const r of ROUTES) {
+    for (const r of ["/", ...ROUTES]) {  // the front door too: it is a page now, not a forward
       const p = await page(ctx, BASE + r, { errors: opts === W360 ? null : errors });
       if (opts === W360 && (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))) wide.push(r);
       await p.close();
@@ -395,7 +491,9 @@ if (want(20)) {
   await ctx.close();
 }
 
-// 21 — the front door: "/" is a page (errands, search, the map offered), not a forward; /?guide goes to the guide's front page, a Facebook link (?fbclid) stays
+// 21 — the front door: "/" is a page (errands, search, the map offered), not a forward. Only an old anchor, ?guide, a
+// #part or one of the map's own query names forwards; every other query stays (Facebook, ads, a translated page). Its
+// search box has a name, its phone number and small links are 44 px to tap, and nothing scrolls sideways down to 320 px
 if (want(21)) {
   const ctx = await context(P);
   await ctx.route(/\/live\/hub\//, (r) => r.fulfill({ contentType: "text/html", body: "<title>map</title>" })); // only the address matters here
@@ -416,6 +514,44 @@ if (want(21)) {
   check(21, five === "/live/hub/#five", `/#five -> ${five}`);
   check(21, guide === "/front/", `/?guide=1 -> ${guide}`);
   check(21, hash === "/live/hub/#something", `/#something -> ${hash}`);
+  for (const q of ["?msclkid=x", "?_x_tr_sl=auto&_x_tr_tl=es&_x_tr_hl=en", "?utm_campaign=lost+pet?+call+first", "?FBCLID=abc", "?s=foo", "?guidebook=1"]) {
+    const got = await go(`${BASE}/${q}`);
+    check(21, got === "/" + q, `/${q} stays -> ${got}`);
+  }
+  for (const q of ["?time=night", "?tier=phone&fbclid=x", "?demo=pulse"]) {
+    const got = await go(`${BASE}/${q}`);
+    check(21, got === "/live/hub/" + q, `/${q} -> ${got}`);
+  }
+  {
+    // the door is open and only the #part changes (a typed /#map): it is forwarded then too
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/`);
+    await p.evaluate(() => { location.hash = "#map"; });
+    await p.waitForURL((u) => u.pathname !== "/", { timeout: 5000 }).catch(() => {});
+    check(21, new URL(p.url()).pathname === "/map/", `/ then #map -> ${new URL(p.url()).pathname}`);
+    await p.close();
+  }
+  for (const w of [320, 340, 360, 390]) {
+    const c2 = await context({ viewport: { width: w, height: 740 }, hasTouch: true, isMobile: true });
+    const p = await page(c2, `${BASE}/`);
+    const named = await p.getByRole("searchbox", { name: "Search 15068" }).count();
+    const m = await p.evaluate(() => {
+      const h = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().height));
+      // the hint's width in its own font against the room inside the field
+      const q = document.querySelector("#q"), ph = getComputedStyle(q, "::placeholder"), cs = getComputedStyle(q);
+      const ctx2d = document.createElement("canvas").getContext("2d");
+      ctx2d.font = `${ph.fontWeight} ${ph.fontSize} ${ph.fontFamily}`;
+      return { tel: h('a[href^="tel:"]'), small: h(".byline a"), errands: h(".errand"), field: h("#q, form button, .go"), sw: document.documentElement.scrollWidth, iw: innerWidth,
+        errandsBottom: Math.round(document.querySelector(".errands").getBoundingClientRect().bottom),
+        hint: Math.ceil(ctx2d.measureText(q.placeholder).width), room: Math.floor(q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
+    });
+    check(21, named === 1, `door at ${w}: the search box is named "Search 15068" (${named})`);
+    check(21, [...m.tel, ...m.small, ...m.errands, ...m.field].every((x) => x >= 44), `door at ${w}: tap targets tel ${m.tel} small ${m.small} errands ${m.errands} field ${m.field}`);
+    check(21, m.sw <= m.iw, `door at ${w}: scrollWidth ${m.sw} <= ${m.iw}`);
+    check(21, m.errandsBottom <= 740, `door at ${w}: the three errands end at ${m.errandsBottom} <= 740`);
+    if (w >= 340) check(21, m.hint <= m.room, `door at ${w}: the search hint fits the field (${m.hint} <= ${m.room} px)`);
+    await c2.close();
+  }
   await ctx.close();
   const nj = await context(P, { js: false });
   const q = await page(nj, `${BASE}/`);
@@ -437,7 +573,7 @@ if (want(22)) {
     const b = p.locator("[data-share-page]");
     check(22, (await b.count()) === 1 && (await b.isVisible()), `${r}: one visible Send this page control`);
     const box = await b.boundingBox();
-    check(22, box && box.y > 844 && box.height >= 40, `${r}: below the first screen (y ${box && Math.round(box.y)}) and ${box && Math.round(box.height)} px tall`);
+    check(22, box && box.y > 844 && box.height >= 44, `${r}: below the first screen (y ${box && Math.round(box.y)}) and ${box && Math.round(box.height)} px tall`);
     await b.click();
     const got = await p.evaluate(() => window.__shared);
     check(22, got.length === 1 && got[0].url === canon && !!got[0].title && !!got[0].text, `${r}: shared ${JSON.stringify(got[0] && got[0].url)}`);
@@ -457,6 +593,15 @@ if (want(22)) {
     check(22, copied.length === 1 && copied[0] === canon, `${r}: copied ${JSON.stringify(copied[0])}`);
     check(22, (await q.locator(".share-msg").innerText()) === "Link copied", `${r}: says Link copied`);
     await c2.close();
+    // a wide screen: the control is still under the answer, not on the first screen (on /lost-pets/ the board's column
+    // starts the page there, so the control closes the board instead of opening it)
+    for (const vp of [{ width: 1280, height: 800 }, { width: 1366, height: 768 }]) {
+      const cd = await context({ viewport: vp });
+      const d = await page(cd, `${BASE}${r}`);
+      const bd = await d.locator("[data-share-page]").boundingBox();
+      check(22, bd && bd.y > vp.height, `${r} at ${vp.width}x${vp.height}: below the first screen (y ${bd && Math.round(bd.y)})`);
+      await cd.close();
+    }
     // no scripts: no button
     const nj = await context(P, { js: false });
     const n = await page(nj, `${BASE}${r}`);
@@ -470,6 +615,55 @@ if (want(22)) {
     await p.close();
   }
   await ctx.close();
+  // the words after a tap. "Link copied" goes away by itself, and a second tap gets its own six seconds.
+  const noShare = () => Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+  const c3 = await context(P);
+  await c3.addInitScript(noShare);
+  await c3.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true }));
+  const t = await c3.newPage();
+  await t.clock.install();
+  await t.goto(`${BASE}/numbers/`);
+  const words = () => t.locator(".share-msg").innerText();
+  await t.locator("[data-share-page]").click();
+  await t.clock.runFor(5000);
+  const at5 = await words();
+  await t.locator("[data-share-page]").click();
+  await t.clock.runFor(5000);
+  const second5 = await words();
+  await t.clock.runFor(1500);
+  check(22, at5 === "Link copied" && second5 === "Link copied" && (await words()) === "",
+    `Link copied: "${at5}" at 5 s, "${second5}" 5 s after a second tap, then "${await words()}"`);
+  await c3.close();
+  // when copying fails the words hold the address, so they stay
+  const c4 = await context(P);
+  await c4.addInitScript(noShare);
+  await c4.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("refused"); } }, configurable: true });
+    document.execCommand = () => false;
+  });
+  const f = await c4.newPage();
+  await f.clock.install();
+  await f.goto(`${BASE}/lost-pets/`);
+  await f.locator("[data-share-page]").click();
+  await f.clock.runFor(500);
+  const failed0 = await f.locator(".share-msg").innerText();
+  await f.clock.runFor(60000);
+  const failed60 = await f.locator(".share-msg").innerText();
+  check(22, failed0 === "Couldn’t copy. The address is nk15068.com/lost-pets/" && failed60 === failed0,
+    `copy refused: "${failed0}", and after a minute "${failed60}"`);
+  check(22, await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "copy refused: the address does not widen the page");
+  await c4.close();
+  // the old copy method takes keyboard focus for a moment: it comes back to the control
+  const c5 = await context(D);
+  await c5.addInitScript(noShare);
+  await c5.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  const k = await page(c5, `${BASE}/crime/`);
+  await k.locator("[data-share-page]").focus();
+  await k.keyboard.press("Enter");
+  await k.waitForTimeout(200);
+  check(22, await k.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-share-page")),
+    `keyboard focus after the fallback copy is on ${await k.evaluate(() => document.activeElement && document.activeElement.tagName)}`);
+  await c5.close();
 }
 
 await browser.close();
