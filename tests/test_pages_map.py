@@ -494,7 +494,8 @@ const wait = (p, ms) => p.waitForTimeout(ms);
   /* 8. the first view of a bare /map/: all three town names inside the canvas (real text widths: NKdebug.towns also lists
      names drawn off screen), the title and the hint on a phone, the hint gone after a touch, and nothing under the panel */
   const settled = (p) => p.waitForFunction(() => window.NKdebug && NKdebug.settled, null, { timeout: 15000 }).then(() => wait(p, 300));
-  for (const [w, h] of [[390, 844], [360, 740], [1280, 800], [375, 548], [320, 568], [1024, 690], [1000, 560]]) {
+  for (const [w, h] of [[390, 844], [360, 740], [1280, 800], [375, 548], [320, 568], [1024, 690], [1000, 560],
+    [667, 375], [568, 320], [740, 360], [844, 390]]) {
     const ctx = await context(w, h);
     const p = await open(ctx, "/map/");
     await settled(p);
@@ -526,8 +527,10 @@ const wait = (p, ms) => p.waitForTimeout(ms);
         towns: base.labels.filter((l) => l.k === "town" && ["Arnold", "New Kensington", "Lower Burrell"].includes(l.n)).map((l) => {
           const tw = g.measureText(l.n.toUpperCase()).width, x = (l.x - v.x) * v.s + c.width / 2, y = (l.y - v.y) * v.s + c.height / 2;
           const X = x + c.left, Y = y + c.top;
+          const off = (r) => !r || X + tw / 2 < r.left || X - tw / 2 > r.right || Y + 8 < r.top || Y - 8 > r.bottom;
+          const box = (s) => { const e = document.querySelector(s); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
           return { n: l.n, inside: x - tw / 2 >= 0 && x + tw / 2 <= c.width && y >= 0 && y <= c.height,
-            clear: X + tw / 2 < sp.left || X - tw / 2 > sp.right || Y + 8 < sp.top || Y - 8 > sp.bottom };
+            clear: off(sp), clearOfControls: off(box(".zoom")) && off(box("#inc-legend")) && off(box(".layers")) };
         }) };
     });
     if (w < 700 && h > 700) {
@@ -692,20 +695,29 @@ class MapBrowser(unittest.TestCase):
             self.assertFalse(t["overlap"], w)
             self.assertTrue(t["inside"], w)
 
+    # the screens the three towns fit whole, and the short ones (a phone held sideways, a low window), where the first
+    # view zooms in on the band the names sit on instead
+    WHOLE = (390, 360, 1280, 375, 320, 1024, 1000)
+    SHORT = (667, 568, 740, 844)
+
     def test_first_view_holds_the_three_towns(self):
-        for w in (390, 360, 1280, 375, 320, 1024, 1000):
+        for w in self.WHOLE + self.SHORT:
             f = self.r[f"first{w}"]
-            self.assertEqual(sorted(f["drawn"]), ["Arnold", "Lower Burrell", "New Kensington"], w)
-            self.assertTrue(all(t["inside"] for t in f["towns"]), (w, f["towns"]))
-            self.assertTrue(f["h1"], f"the title is on screen at {w}")
+            with self.subTest(width=w):
+                self.assertEqual(sorted(f["drawn"]), ["Arnold", "Lower Burrell", "New Kensington"])
+                self.assertTrue(all(t["inside"] for t in f["towns"]), f["towns"])
+                self.assertTrue(f["h1"], "the title is on screen")
 
     def test_first_view_keeps_the_towns_clear_of_the_search_panel(self):
         """Short screens too (a phone browser never gives the page its full height; a tablet turned sideways; a small
-        window): no town name under the panel, and no more than a sliver of an outline."""
-        for w in (390, 360, 1280, 375, 320, 1024, 1000):
+        window): no town name under the panel, and where the towns fit whole, no more than a sliver of an outline."""
+        for w in self.WHOLE + self.SHORT:
             f = self.r[f"first{w}"]
             with self.subTest(width=w):
                 self.assertTrue(all(t["clear"] for t in f["towns"]), f["towns"])
+                if w in self.SHORT:
+                    self.assertTrue(all(t["clearOfControls"] for t in f["towns"]), f["towns"])  # zoom, key, Layers
+                    continue
                 for n, share in f["under"].items():
                     self.assertLessEqual(share, 0.01, f"{n}: {share:.1%} of its outline under the panel")
 
