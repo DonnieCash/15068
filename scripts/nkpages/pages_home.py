@@ -517,13 +517,12 @@ def _crime(D, R):
     rows = S.home_crime_rows(D)
     if not rows:
         return ""
-    last = max(r["year"] for r in rows)
     lis = "".join(f'<li><a class="bs-t" href="{rel(R, "/crime/" + r["slug"] + "/")}">{esc(r["town"])}</a>'
                   f'<span class="sep"> · </span><b class="bs-w">{esc(r["word"])}</b><span class="sep"> · </span>'
                   f'<span class="bs-x">{r["text"]}</span></li>' for r in rows)
     return ('<section class="home-sec crime-lead" id="crime-lead" aria-labelledby="crime-lead-h">'
             f'<h2 class="hl" id="crime-lead-h">{esc(S.home_crime_headline(rows))}</h2>'
-            f'<p class="dateline">What each police department reported to the FBI, through {last}</p>'
+            f'<p class="dateline">{esc(S.fbi_through(D))}</p>'
             f'<ul class="lead-bs">{lis}</ul>'
             + fmt.credit_line(S.FBI_SOURCE)
             + f'<p class="go-line"><a class="go" href="{rel(R, "/crime/")}">Is crime going up? The full answer ›</a></p>'

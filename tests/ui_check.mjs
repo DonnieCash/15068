@@ -215,6 +215,34 @@ if (want(4)) {
   await ctx.close();
 }
 
+// 26 — the crime datelines on a phone: the line wraps, but never inside "Updated Oct. 3, 2026", and on a department
+// page the non-emergency number and 911 stay on the first screen under the longer line. (At 320 x 568 only the first
+// of the two is asked for: New Kensington's three-line heading leaves 911 at the very bottom edge there, 8 px past it
+// with this line and 11 px inside it without.)
+if (want(26)) {
+  const DEPT = ["/crime/new-kensington/", "/crime/arnold/", "/crime/lower-burrell/"];
+  for (const [w, h, n] of [[320, 568, 1], [360, 740, 2], [375, 667, 2], [390, 844, 2]]) {
+    const ctx = await context({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const split = [], low = [];
+    for (const r of ["/crime/", ...DEPT, "/crime/blotter/", "/crashes/"]) {
+      const p = await page(ctx, BASE + r);
+      await p.evaluate(() => document.fonts.ready);
+      const m = await p.evaluate(() => {
+        const nw = document.querySelector(".dateline .nw");
+        const tels = [...document.querySelectorAll(".top-grid a.tel")].filter((a) => a.offsetParent).slice(0, 2);
+        return { lines: nw ? nw.getClientRects().length : 0, text: nw ? nw.textContent : "",
+          tels: tels.map((a) => Math.round(a.getBoundingClientRect().bottom)) };
+      });
+      if (m.lines !== 1 || !/^Updated \w+\.? \d+, \d{4}$/.test(m.text)) split.push(`${r}: ${m.lines} lines "${m.text}"`);
+      if (DEPT.includes(r) && (m.tels.length < 2 || m.tels.slice(0, n).some((b) => b > h))) low.push(`${r}: ${JSON.stringify(m.tels)} > ${h}`);
+      await p.close();
+    }
+    check(26, split.length === 0, `dateline at ${w}: the Updated date is in one piece ${split.join("; ")}`);
+    check(26, low.length === 0, `department pages at ${w}x${h}: ${n === 2 ? "the non-emergency number and 911" : "the non-emergency number"} on the first screen ${low.join("; ")}`);
+    await ctx.close();
+  }
+}
+
 // 5 — content without JavaScript
 if (want(5)) {
   const ctx = await context(P, { js: false });
