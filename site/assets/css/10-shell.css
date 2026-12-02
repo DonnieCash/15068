@@ -67,10 +67,14 @@
 .more-sheet li:last-child { border-bottom: 0; }
 .more-sheet a { display: inline-block; color: var(--ink); padding: 7px 0; text-decoration-color: var(--line); }
 .more-sheet a:hover { text-decoration-color: var(--ink); }
+/* the page you are on, when its link lives here (Calendar and Map on a phone): underlined, as it is in the bar */
+.more-sheet a[aria-current="page"] { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .more-sheet .sitesearch { width: 100%; padding: 8px 0 4px; }
 .more-sheet .text-btn { margin: 0; color: var(--ink); padding: 10px 0; }
 .secbar .theme-btn { flex: none; }
-/* phone bar: "Lost pets · Call · Calendar · Crime · Map · More" must fit down to 360 px (measured with the real fonts) */
+/* phone bar: "Lost pets · Call · Crime · More" (Calendar and Map are under More below 720 px). The paddings below were
+   set when the bar held five links, and they also reach the links inside the More sheet, so they stay; the bar's own
+   three links get their full padding back (the last rule), which makes "Call" a 44 px target again */
 @media (max-width: 719px) {
   .secbar .page { gap: 0; }
   .secbar a, .secbar summary { padding: 0 10px; }
@@ -81,6 +85,13 @@
   .secbar a, .secbar summary { padding: 0 9px; }
 }
 @media (max-width: 369px) { .secbar a, .secbar summary { padding: 0 8px; } }
+@media (max-width: 719px) { .secbar .links a { padding: 0 12px; } }
+/* the sheet's links take the bar's one-line style (.secbar a: no wrapping, 44 px line), and its longest line ("City money:
+   budgets, debt and the budget game") is wider than the sheet: 10 px on a desktop, more before the web font arrives.
+   So they wrap, with a one-line link exactly as tall as before: 44 px on a phone (14.5 px type at 1.35 is 19.6 px, plus
+   2 x 12.25), 58 px in the desktop panel (plus 2 x 19.2) */
+.more-sheet li a { white-space: normal; line-height: 1.35; padding-block: 12.25px; }
+@media (min-width: 720px) { .more-sheet li a { padding-block: 19.2px; } }
 
 /* ---------- page furniture ---------- */
 .crumbs { font: 400 13.5px/1.3 var(--f-sans); color: var(--ink-2); padding-top: 16px; }

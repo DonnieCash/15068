@@ -134,6 +134,84 @@ if (want(2)) {
   }
 }
 
+// 25 — the front page's publisher line: it never makes the masthead taller from 720 px up (hidden from 720 to 939),
+// costs one line on a phone, and its two links are 44 px to tap. The phone bar shows three links with "Call" 44 px wide;
+// Calendar and Map are under More, marked on their own pages; the More sheet does not scroll sideways at 320 px
+if (want(25)) {
+  for (const w of [320, 360, 390, 720, 768, 820, 939, 940, 1010, 1280]) {
+    const ctx = await context({ viewport: { width: w, height: 800 } });
+    const p = await page(ctx, `${BASE}/front/`);
+    const r = await p.evaluate(() => {
+      const by = document.querySelector(".byline"), flag = document.querySelector(".flag");
+      const shown = getComputedStyle(by).display !== "none";
+      const withIt = flag.getBoundingClientRect().height;
+      const links = [...by.querySelectorAll("a")].map((a) => a.getBoundingClientRect().height);
+      const lines = shown ? Math.round(by.getBoundingClientRect().height / (parseFloat(getComputedStyle(by).fontSize) * 1.3)) : 0;
+      by.style.display = "none";
+      const without = flag.getBoundingClientRect().height;
+      by.style.display = "";
+      return { shown, added: Math.round((withIt - without) * 10) / 10, links, lines };
+    });
+    if (w >= 720) {
+      check(25, r.shown === (w >= 940), `byline at ${w}: ${r.shown ? "shown" : "hidden"}`);
+      check(25, r.added === 0, `byline at ${w} adds ${r.added} px to the masthead`);
+    } else {
+      check(25, r.shown && r.lines <= (w < 340 ? 2 : 1) && r.added <= (w < 340 ? 36 : 19), `byline at ${w}: ${r.lines} line(s), +${r.added} px`);
+      check(25, r.links.every((h) => h >= 44), `byline links at ${w} are ${JSON.stringify(r.links)} px tall`);
+    }
+    await ctx.close();
+  }
+  for (const [w, route, want] of [[320, "/calendar/", "Calendar"], [390, "/map/", "Map"], [360, "/crime/", ""]]) {
+    const ctx = await context({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true });
+    const p = await page(ctx, BASE + route);
+    const bar = await p.evaluate(() => [...document.querySelectorAll(".secbar .links a")].filter((a) => a.offsetParent).map((a) => [a.dataset.nav, Math.round(a.getBoundingClientRect().width)]));
+    check(25, JSON.stringify(bar.map((b) => b[0])) === JSON.stringify(["lost-pets", "numbers", "crime"]) && bar.every((b) => b[1] >= 44), `phone bar at ${w}: ${JSON.stringify(bar)}`);
+    await p.click(".secbar details.more > summary");
+    await p.waitForTimeout(200);
+    const s = await p.evaluate(() => {
+      const sheet = document.querySelector(".more-sheet");
+      return { sw: sheet.scrollWidth, cw: sheet.clientWidth, current: [...sheet.querySelectorAll('a[aria-current="page"]')].filter((a) => a.offsetParent).map((a) => a.textContent),
+        low: [...sheet.querySelectorAll("a")].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height).filter((h) => h < 43).length };
+    });
+    check(25, s.sw <= s.cw, `More sheet at ${w}: scrollWidth ${s.sw} <= ${s.cw}`);
+    check(25, s.low === 0, `More sheet at ${w}: ${s.low} links under 43 px tall`);
+    check(25, JSON.stringify(s.current) === JSON.stringify(want ? [want] : []), `More sheet on ${route} marks ${JSON.stringify(s.current)}`);
+    await ctx.close();
+  }
+  // the desktop panel, with the web fonts and without them (a slow connection shows the fallback first): no sideways
+  // scroll, one-line rows as tall as before (58 px)
+  for (const [w, fonts] of [[720, true], [1280, true], [1280, false]]) {
+    const ctx = await context({ viewport: { width: w, height: 800 } });
+    if (!fonts) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    const p = await page(ctx, `${BASE}/crime/`);
+    await p.click(".secbar details.more > summary");
+    await p.waitForTimeout(200);
+    const s = await p.evaluate(() => {
+      const sheet = document.querySelector(".more-sheet");
+      const hs = [...sheet.querySelectorAll("li a")].filter((a) => a.offsetParent).map((a) => Math.round(a.getBoundingClientRect().height));
+      return { sw: sheet.scrollWidth, cw: sheet.clientWidth, rows: [...new Set(hs)].sort((a, b) => a - b) };
+    });
+    check(25, s.sw <= s.cw && s.rows[0] === 58, `More panel at ${w}${fonts ? "" : " (fallback font)"}: scrollWidth ${s.sw} <= ${s.cw}, rows ${JSON.stringify(s.rows)} px`);
+    await ctx.close();
+  }
+  // the door and the three errand pages on the smallest phone: nothing wider than the screen (the 911 bar on /numbers/
+  // was, by 2 to 9 px). Not /front/: before the web font arrives, its three police numbers are wider than their
+  // buttons at 320 px (the condensed width they are set in needs the web font), as on main
+  {
+    const ctx = await context({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+    const wide = [];
+    for (const r of ["/", "/lost-pets/", "/numbers/", "/crime/"]) {
+      const p = await page(ctx, BASE + r);
+      await p.evaluate(() => document.fonts.ready);
+      const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > 320) wide.push(`${r} ${sw}`);
+      await p.close();
+    }
+    check(25, wide.length === 0, `no sideways scroll at 320 on the errand pages ${wide.join(", ")}`);
+    await ctx.close();
+  }
+}
+
 // 3 — one tap from anywhere to Lost pets, with 3 numbers above the fold
 if (want(3)) {
   const ctx = await context(P);

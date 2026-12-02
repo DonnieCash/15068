@@ -76,11 +76,24 @@ def _utility(D, R, upd, long_date):
     return f'<div class="utility"><div class="page">{left}<span class="u-right">{right}</span></div></div>'
 
 
+def byline(D, R):
+    """Who runs the site, on the front page's first screen: 'Published by NAME' when site.json names a publisher, else
+    what About says ('An independent guide to ZIP 15068'), then the About and Contact links. Nothing is invented.
+    One or the other, not both: the line has to fit one line of a phone (the front page has layout budgets,
+    tests/ui_check.mjs check 1).
+    A span that goes INSIDE the tagline paragraph, after a space: the flag is a three-column grid (nameplate, tagline,
+    search), and a fourth child pushes the search box onto a second row. The two links wrap together."""
+    n = (D["cfg"].get("owner_name") or "").strip()
+    who = f"Published by {esc(n)}" if n else "An independent guide to ZIP 15068"
+    return (f' <span class="byline">{who} · <span class="by-links"><a href="{rel(R, "/about/")}">About</a> · '
+            f'<a href="{rel(R, "/contact/")}">Contact</a></span></span>')
+
+
 def masthead(D, R, upd):
     if R.page == "home":
         return ('<header class="masthead home">' + _utility(D, R, upd, True) +
                 '<div class="page flag"><a class="nameplate" href="./">NK15068</a>'
-                '<p class="tagline">New Kensington · Arnold · Lower Burrell</p>'
+                f'<p class="tagline">New Kensington · Arnold · Lower Burrell{byline(D, R)}</p>'
                 + _search_form(R, "hq", "ear sitesearch") + '</div></header>')
     util = "" if R.page in ("map", "map3d") else _utility(D, R, upd, False).replace('class="utility"', 'class="utility w720"', 1)
     return ('<header class="masthead inner">' + util +
@@ -92,9 +105,9 @@ def masthead(D, R, upd):
 BAR = [  # (nav key, path, label html, css class, aria-label)
     ("lost-pets", "/lost-pets/", "Lost pets", "", None),
     ("numbers", "/numbers/", '<span class="lw">Phone numbers</span><span class="ln">Call</span>', "", "Phone numbers"),
-    ("calendar", "/calendar/", "Calendar", "", None),
+    ("calendar", "/calendar/", "Calendar", "w720", None),
     ("crime", "/crime/", "Crime", "", None),
-    ("map", "/map/", "Map", "", None),
+    ("map", "/map/", "Map", "w720", None),
     ("towns", "/towns/", "Towns", "w720", None),
     ("news", "/news/", "News", "w960", None),
     ("history", "/history/", "History", "w960", None),
@@ -120,9 +133,12 @@ def secbar(D, R):
 
 def more(D, R):
     L = lambda p, t, c="": f'<a href="{rel(R, p)}"{f" class={chr(34)}{c}{chr(34)}" if c else ""}>{t}</a>'
+    # on a phone Calendar and Map are here, not in the bar, so the mark for "you are on this page" comes with them
+    here = lambda p, t, nav: L(p, t).replace(">", ' aria-current="page">', 1) if R.nav == nav else L(p, t)
     rows = [
         ('m-only', _search_form(R, "mq")),
         ("", L(GUIDE_HOME, "Front page")),
+        ("m-only", here("/calendar/", "Calendar", "calendar") + " · " + here("/map/", "Map", "map")),
         ("", "Towns: " + " · ".join([L("/towns/new-kensington/", "New Kensington"), L("/towns/arnold/", "Arnold"),
                                      L("/towns/lower-burrell/", "Lower Burrell")]) + " · " + L("/towns/", "All three towns")),
         ("no960", L("/news/", "News")),

@@ -5,6 +5,7 @@ Run with the rest: NK_KEEP_GOING=1 python3 -m unittest tests.test_pages tests.te
 """
 import datetime as dt
 import html
+import html.parser
 import json
 import re
 import sys
@@ -21,6 +22,7 @@ from nkpages import data as ND  # noqa: E402
 from nkpages import fmt  # noqa: E402
 from nkpages import pages_home as H  # noqa: E402
 from nkpages import routes as NR  # noqa: E402
+from nkpages import shell  # noqa: E402
 
 TODAY = dt.date(2026, 9, 23)
 
@@ -228,6 +230,82 @@ class HomePages(unittest.TestCase):
         self.assertIn('note.hidden = !list.querySelector(".exp")', body)
         self.assertLess(body.index("list.appendChild"), body.index("note.hidden"), "after the list is topped up")
         self.assertIn('<span class="exp">(expected)</span>', self.home)
+
+    def flag_children(self, page):
+        """(tag, class) of each direct child of the front page's masthead flag."""
+        flag = re.search(r'<div class="page flag">(.*?)</div></header>', page, re.S).group(1)
+
+        class Top(html.parser.HTMLParser):
+            VOID = {"input", "br", "img", "hr", "meta", "link"}
+
+            def __init__(self):
+                super().__init__()
+                self.depth, self.kids = 0, []
+
+            def handle_starttag(self, tag, attrs):
+                if self.depth == 0:
+                    self.kids.append((tag, dict(attrs).get("class", "")))
+                if tag not in self.VOID:
+                    self.depth += 1
+
+            def handle_endtag(self, tag):
+                if tag not in self.VOID:
+                    self.depth -= 1
+
+        p = Top()
+        p.feed(flag)
+        return p.kids
+
+    def test_the_masthead_flag_keeps_its_three_children(self):
+        """The flag is a three-column grid (nameplate, tagline, search box). A fourth child of any kind takes the
+        search box's column and pushes it onto a second row, so the publisher line lives inside the tagline."""
+        for out in (self.out, build("ads")):
+            self.assertEqual(self.flag_children(html_of(out, "/front/")),
+                             [("a", "nameplate"), ("p", "tagline"), ("form", "ear sitesearch")])
+
+    def test_front_page_says_who_publishes_it(self):
+        by_re = re.compile(r'<p class="tagline">New Kensington · Arnold · Lower Burrell <span class="byline">(.*?)</span></p>', re.S)
+        links = ('<span class="by-links"><a href="../about/">About</a> · <a href="../contact/">Contact</a></span>')
+        # whatever data/site.json says today: a named publisher is printed, and none is invented
+        owner = (json.loads((ROOT / "data/site.json").read_text()).get("owner_name") or "").strip()
+        by = by_re.search(self.home).group(1)
+        self.assertEqual(by, (f"Published by {html.escape(owner)}" if owner else "An independent guide to ZIP 15068") + " · " + links)
+        # and with a publisher named (the ads fixture names "Test Owner")
+        named = by_re.search(html_of(build("ads"), "/front/")).group(1)
+        self.assertEqual(named, "Published by Test Owner · " + links)
+        # a name is text, never markup
+        D = load_D()
+        D["cfg"] = dict(D["cfg"], owner_name='Tom & "Jerry" <b>Media</b>')
+        R = next(r for r in NR.resolve(D) if r.path == "/front/")
+        self.assertIn("Published by Tom &amp; &quot;Jerry&quot; &lt;b&gt;Media&lt;/b&gt; · ", shell.byline(D, R))
+        # a reader without the stylesheet still gets a space between the towns and the line
+        self.assertIn("Lower Burrell <span", self.home)
+
+    def test_the_publisher_line_never_grows_the_masthead(self):
+        """Hidden from 720 to 939 px, where the tagline's column is too narrow for it; its links are 44 px to tap and
+        stay together when the line wraps. (Measured in a browser by check 25 of tests/ui_check.mjs.)"""
+        css = (self.out / "assets/nk.css").read_text(encoding="utf-8")
+        self.assertIn("@media (min-width: 720px) and (max-width: 939px) { .byline { display: none; } }", css)
+        self.assertIn(".byline a { color: inherit; display: inline-block; padding: 14px 3px; margin: -14px -3px; }", css)
+        self.assertIn(".by-links { white-space: nowrap; }", css)
+
+    def test_the_phone_bar_has_three_errands(self):
+        """Below 720 px the bar shows Lost pets, Call and Crime; every other link carries a class that hides it there.
+        Calendar and Map come back from 720 px and are under More on a phone, marked when you are on them."""
+        self.assertEqual([k for k, _, _, cls, _ in shell.BAR if not cls], ["lost-pets", "numbers", "crime"])
+        self.assertEqual({k: cls for k, _, _, cls, _ in shell.BAR if cls},
+                         {"calendar": "w720", "map": "w720", "towns": "w720", "news": "w960", "history": "w960", "eat": "w960"})
+        css = (self.out / "assets/nk.css").read_text(encoding="utf-8")
+        self.assertIn("@media (max-width: 719px) { .w720 { display: none !important; } }", css)
+        self.assertIn("@media (max-width: 959px) { .w960 { display: none !important; } }", css)
+        bar = re.search(r'<div class="links">(.*?)</div>', self.home, re.S).group(1)
+        self.assertEqual(re.findall(r'data-nav="([\w-]+)"(?! class=)', bar), ["lost-pets", "numbers", "crime"])
+        row = '<li class="m-only"><a href="../calendar/"{c}>Calendar</a> · <a href="../map/"{m}>Map</a></li>'
+        cur = ' aria-current="page"'
+        self.assertIn(row.format(c="", m=""), self.home)
+        self.assertIn(row.format(c=cur, m=""), self.cal)
+        self.assertIn(row.format(c="", m=cur), html_of(self.out, "/map/"))
+        self.assertIn(row.format(c="", m=cur).replace("../", "../../"), html_of(self.out, "/map/3d/"))
 
     def test_home_numbers_module(self):
         nums = re.search(r'<section class="nums".*?</section>', self.home, re.S).group(0)
