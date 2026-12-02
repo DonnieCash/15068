@@ -136,6 +136,9 @@ p.nk-l { margin: 4px 0 6px; }
   .nine11 a.tel.primary { min-width: 104px; }
   .ntools .picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* under 380 px "Emergency? Call 911" and the 911 button do not fit side by side (the page scrolled sideways at 320 px):
+   the words take two lines there */
+@media (max-width: 379px) { .n9-t { white-space: normal; text-wrap: balance; } }
 #n-remember { padding: 12px 0; font-size: 14px; }
 #n-remember[disabled] { cursor: default; text-decoration: none; color: var(--ink-2); }
 .ncards { margin-top: 30px; }
