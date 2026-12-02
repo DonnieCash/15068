@@ -67,7 +67,7 @@ async function page(ctx, url, { errors } = {}) {
 const build = JSON.parse(await (await fetch(`${BASE}/data/build.json`)).text());
 const ROUTES = build.files.filter((f) => f.endsWith("index.html") || f === "404.html")
   .map((f) => (f === "404.html" ? "/404.html" : "/" + f.replace(/index\.html$/, "")))
-  .filter((r) => r !== "/"); // "/" is the front door (two links, forwards to the live map, no guide frame): check 21
+  .filter((r) => r !== "/"); // "/" is the front door: its own small page with no guide frame (no bar, no footer). Checks 17, 19 and 21 cover it
 const INDEXABLE = (await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<loc>[^<]+<\/loc>/g).map((l) => new URL(l.slice(5, -6)).pathname);
 
 // 1 — home layout budgets
@@ -459,7 +459,7 @@ if (want(16) || want(17) || want(19)) {
   for (const opts of [P, D, W360]) {
     const ctx = await context(opts);
     ctx.on("request", (q) => { if (/three(\.min)?\.js/.test(q.url())) three.push(q.frame().url()); });
-    for (const r of ROUTES) {
+    for (const r of ["/", ...ROUTES]) {  // the front door too: it is a page now, not a forward
       const p = await page(ctx, BASE + r, { errors: opts === W360 ? null : errors });
       if (opts === W360 && (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))) wide.push(r);
       await p.close();
@@ -496,7 +496,9 @@ if (want(20)) {
   await ctx.close();
 }
 
-// 21 — the front door: "/" forwards to the live map (the same on a first visit and on any later one), /?guide to the guide's front page
+// 21 — the front door: "/" is a page (errands, search, the map offered), not a forward. Only an old anchor, ?guide, a
+// #part or one of the map's own query names forwards; every other query stays (Facebook, ads, a translated page). Its
+// search box has a name, its phone number and small links are 44 px to tap, and nothing scrolls sideways down to 320 px
 if (want(21)) {
   const ctx = await context(P);
   await ctx.route(/\/live\/hub\//, (r) => r.fulfill({ contentType: "text/html", body: "<title>map</title>" })); // only the address matters here
@@ -510,17 +512,57 @@ if (want(21)) {
   };
   const first = await go(`${BASE}/`), again = await go(`${BASE}/`), guide = await go(`${BASE}/?guide=1`), hash = await go(`${BASE}/#something`);
   const five = await go(`${BASE}/#five`);
-  check(21, first === "/live/hub/", `/ first visit -> ${first}`);
-  check(21, again === "/live/hub/", `/ second visit -> ${again}`);
+  const fb = await go(`${BASE}/?fbclid=abc`);
+  check(21, first === "/", `/ first visit stays -> ${first}`);
+  check(21, again === "/", `/ second visit stays -> ${again}`);
+  check(21, fb === "/?fbclid=abc", `/?fbclid=abc stays -> ${fb}`);
   check(21, five === "/live/hub/#five", `/#five -> ${five}`);
   check(21, guide === "/front/", `/?guide=1 -> ${guide}`);
   check(21, hash === "/live/hub/#something", `/#something -> ${hash}`);
+  for (const q of ["?msclkid=x", "?_x_tr_sl=auto&_x_tr_tl=es&_x_tr_hl=en", "?utm_campaign=lost+pet?+call+first", "?FBCLID=abc", "?s=foo", "?guidebook=1"]) {
+    const got = await go(`${BASE}/${q}`);
+    check(21, got === "/" + q, `/${q} stays -> ${got}`);
+  }
+  for (const q of ["?time=night", "?tier=phone&fbclid=x", "?demo=pulse"]) {
+    const got = await go(`${BASE}/${q}`);
+    check(21, got === "/live/hub/" + q, `/${q} -> ${got}`);
+  }
+  {
+    // the door is open and only the #part changes (a typed /#map): it is forwarded then too
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/`);
+    await p.evaluate(() => { location.hash = "#map"; });
+    await p.waitForURL((u) => u.pathname !== "/", { timeout: 5000 }).catch(() => {});
+    check(21, new URL(p.url()).pathname === "/map/", `/ then #map -> ${new URL(p.url()).pathname}`);
+    await p.close();
+  }
+  for (const w of [320, 340, 360, 390]) {
+    const c2 = await context({ viewport: { width: w, height: 740 }, hasTouch: true, isMobile: true });
+    const p = await page(c2, `${BASE}/`);
+    const named = await p.getByRole("searchbox", { name: "Search 15068" }).count();
+    const m = await p.evaluate(() => {
+      const h = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().height));
+      // the hint's width in its own font against the room inside the field
+      const q = document.querySelector("#q"), ph = getComputedStyle(q, "::placeholder"), cs = getComputedStyle(q);
+      const ctx2d = document.createElement("canvas").getContext("2d");
+      ctx2d.font = `${ph.fontWeight} ${ph.fontSize} ${ph.fontFamily}`;
+      return { tel: h('a[href^="tel:"]'), small: h(".byline a"), errands: h(".errand"), field: h("#q, form button, .go"), sw: document.documentElement.scrollWidth, iw: innerWidth,
+        errandsBottom: Math.round(document.querySelector(".errands").getBoundingClientRect().bottom),
+        hint: Math.ceil(ctx2d.measureText(q.placeholder).width), room: Math.floor(q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
+    });
+    check(21, named === 1, `door at ${w}: the search box is named "Search 15068" (${named})`);
+    check(21, [...m.tel, ...m.small, ...m.errands, ...m.field].every((x) => x >= 44), `door at ${w}: tap targets tel ${m.tel} small ${m.small} errands ${m.errands} field ${m.field}`);
+    check(21, m.sw <= m.iw, `door at ${w}: scrollWidth ${m.sw} <= ${m.iw}`);
+    check(21, m.errandsBottom <= 740, `door at ${w}: the three errands end at ${m.errandsBottom} <= 740`);
+    if (w >= 340) check(21, m.hint <= m.room, `door at ${w}: the search hint fits the field (${m.hint} <= ${m.room} px)`);
+    await c2.close();
+  }
   await ctx.close();
   const nj = await context(P, { js: false });
   const q = await page(nj, `${BASE}/`);
   const links = await q.locator("main a").evaluateAll((as) => as.map((a) => [a.textContent.trim(), a.getAttribute("href")]));
-  check(21, JSON.stringify(links) === JSON.stringify([["Open the live map", "live/hub/"], ["The guide: news, calendar, lost pets, phone numbers", "front/"]]),
-    `no JavaScript: two links ${JSON.stringify(links)}`);
+  check(21, JSON.stringify(links.slice(0, 3).map((l) => l[1])) === JSON.stringify(["lost-pets/", "numbers/", "crime/"]),
+    `no JavaScript: the three errands come first ${JSON.stringify(links)}`);
   await nj.close();
 }
 

@@ -100,7 +100,7 @@ def _town(slug):
 
 SLUGS = ("new-kensington", "arnold", "lower-burrell")
 
-FRONT_DOOR = "/"      # the address everyone meets first: a small page that forwards to the live map
+FRONT_DOOR = "/"      # the address everyone meets first: a small page: what the site is, three errands, search, and the live map offered
 GUIDE_HOME = "/front/"  # the guide's own front page (page id "home")
 
 ROUTES = [

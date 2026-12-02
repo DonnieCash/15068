@@ -71,7 +71,7 @@ def _routes(D):
 def pages(D):
     out = []
     for R in _routes(D):
-        if R.index != "I" or R.page == "front-door":  # the front door only forwards; it is never a result
+        if R.index != "I" or R.page == "front-door":  # the front door is a doorway, not content; /front/ is the result
             continue
         t, k = PAGES.get(R.path) or (R.title.removesuffix(" · NK15068"), "")
         out.append({"t": t, "u": R.path.lstrip("/"), "k": k})
