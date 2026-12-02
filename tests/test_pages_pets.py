@@ -3,6 +3,7 @@ Call now card.
 
     python -m unittest tests.test_pages_pets
 """
+import html
 import json
 import re
 import shutil
@@ -389,8 +390,8 @@ class Pages(unittest.TestCase):
         self.assertLess(post.index("Posting to the board takes a free GitHub account"), post.index('<form class="petform"'))
         self.assertIn("No GitHub account? The same details make a flyer and work on two other free boards.", text_of(post))
         # the research says the two other boards are free; it does not say whether they want an account, so neither do we
-        deck = re.search(r'<p class="deck">(.*?)</p>', post, re.S).group(1)
-        self.assertNotRegex(deck, r"(?i)don.t need|no account needed|without an account")
+        deck = html.unescape(re.sub(r"<[^>]+>", "", re.search(r'<p class="deck">(.*?)</p>', post, re.S).group(1)))
+        self.assertNotRegex(deck, r"(?i)\bdo(?:n['’]t| not) (?:need|require)|no account (?:needed|required)|without an account")
         # one short form, so no step counter: the later steps happen on GitHub, where this page cannot see them
         self.assertNotRegex(text_of(post), r"\bStep \d")
         # the form works without scripts: a GET to GitHub's issue form, whose fields carry these names

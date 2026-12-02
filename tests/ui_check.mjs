@@ -694,6 +694,33 @@ if (want(23)) {
     `GitHub form address carries the chosen town: ${u.searchParams.get("town")}`);
   check(23, !/\b1234\b/.test(u.searchParams.get("near") || ""), `house number removed from near: ${u.searchParams.get("near")}`);
   await r.ctx.close();
+  // the visitor picks the first option (New Kensington) over the stored Arnold and reloads: the stored town is not put
+  // back. Chromium restores form fields after the page's scripts, so here the result is right either way; Firefox
+  // restores them before, where the old rule (pick while the first option shows) overwrote the visitor's choice.
+  r = await town(() => { try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ } });
+  await r.p.selectOption("#f-town", "New Kensington");
+  await r.p.reload();
+  check(23, (await r.p.locator("#f-town").inputValue()) === "New Kensington", `after a reload the visitor's New Kensington stays: ${await r.p.locator("#f-town").inputValue()}`);
+  await r.ctx.close();
+  {
+    // the rule itself, with the browser's restoring switched off (autocomplete="off" on the served form): a fresh visit
+    // picks the stored town and ?status=found; a reload picks nothing, so what the browser restores is what stays
+    const c = await context(P);
+    await c.addInitScript(() => { try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ } });
+    await c.route(/\/lost-pets\/post\/(\?[^#]*)?$/, async (rt) => {
+      const res = await rt.fetch();
+      const body = (await res.text()).replace('<form class="petform" id="post-form"', '<form autocomplete="off" class="petform" id="post-form"');
+      await rt.fulfill({ response: res, body });
+    });
+    const p = await page(c, `${BASE}/lost-pets/post/?status=found`);
+    const first = [await p.locator("#f-town").inputValue(), await p.locator("#f-status").inputValue()];
+    await p.reload();
+    const nav = await p.evaluate(() => performance.getEntriesByType("navigation")[0].type);
+    const again = [await p.locator("#f-town").inputValue(), await p.locator("#f-status").inputValue()];
+    check(23, first.join() === "Arnold,Found" && nav === "reload" && again.join() === "New Kensington,Lost",
+      `fresh visit picks ${first.join(", ")}; a ${nav} picks nothing: ${again.join(", ")}`);
+    await c.close();
+  }
   r = await town(() => { try { localStorage.setItem("nk-town", "Bogus"); } catch (e) { /* none */ } });
   check(23, r.v === "New Kensington", `a stored value that is not a town is ignored -> ${r.v}`);
   await r.ctx.close();

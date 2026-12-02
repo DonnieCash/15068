@@ -639,15 +639,20 @@
     const today = localToday();
     const date = f("f-date");
     if (date) { date.max = today; if (!date.value) date.value = today; }
-    /* the town this phone already chose (Phone numbers, Lost pets, a town page) is picked for you. Only while the box
-       still shows its first option, so a choice the browser brought back is left alone; it stays editable, and a
-       draft coming back from the flyer wins (below) */
+    /* a reload or Back may bring the visitor's own choices back (Firefox puts them in before this runs), and choosing
+       the first option looks the same as not choosing: so the two picks below happen only on a fresh visit */
+    const fresh = (() => {
+      try { const n = performance.getEntriesByType("navigation")[0]; return !n || n.type === "navigate" || n.type === "prerender"; }
+      catch (e) { return true; }
+    })();
+    /* the town this phone already chose (Phone numbers, Lost pets, a town page) is picked for you, while the box still
+       shows its first option; it stays editable, and a draft coming back from the flyer wins (below) */
     const townBox = f("f-town"), mine = S.town();
-    if (townBox && mine && townBox.selectedIndex <= 0 && [...townBox.options].some((o) => o.value === mine)) townBox.value = mine;
+    if (fresh && townBox && mine && townBox.selectedIndex <= 0 && [...townBox.options].some((o) => o.value === mine)) townBox.value = mine;
     /* a link that says what happened picks it for you: the found checklist's "Post it here" sends ?status=found, so a
        finder does not post a found pet as Lost. Only the three known words count (own keys: "constructor" is not one) */
     const statusBox = f("f-status"), asked = (S.qs().get("status") || "").toLowerCase();
-    if (statusBox && statusBox.selectedIndex <= 0 && Object.prototype.hasOwnProperty.call(P.STATUS, asked)) statusBox.value = P.STATUS[asked];
+    if (fresh && statusBox && statusBox.selectedIndex <= 0 && Object.prototype.hasOwnProperty.call(P.STATUS, asked)) statusBox.value = P.STATUS[asked];
     /* coming back from the flyer: the draft is still in this tab */
     let old = null;
     try { old = JSON.parse(S.session.get("nk-flyer-draft") || "null"); } catch (e) { old = null; }
