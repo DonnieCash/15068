@@ -594,6 +594,111 @@ if (want(21)) {
   await nj.close();
 }
 
+// 22 — "Send this page": the share sheet gets the page's own address; with no share sheet the address is copied; without
+// scripts there is no dead button; and the control never sits on the first screen
+if (want(22)) {
+  const CANON = { "/crime/": "https://nk15068.com/crime/", "/lost-pets/": "https://nk15068.com/lost-pets/", "/numbers/": "https://nk15068.com/numbers/" };
+  for (const [r, canon] of Object.entries(CANON)) {
+    // a browser with a share sheet (a visitor who arrived from Facebook: the tracking parameter must not travel on)
+    const ctx = await context(P);
+    await ctx.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d); }; });
+    const p = await page(ctx, `${BASE}${r}?fbclid=abc`);
+    const b = p.locator("[data-share-page]");
+    check(22, (await b.count()) === 1 && (await b.isVisible()), `${r}: one visible Send this page control`);
+    const box = await b.boundingBox();
+    check(22, box && box.y > 844 && box.height >= 44, `${r}: below the first screen (y ${box && Math.round(box.y)}) and ${box && Math.round(box.height)} px tall`);
+    await b.click();
+    const got = await p.evaluate(() => window.__shared);
+    check(22, got.length === 1 && got[0].url === canon && !!got[0].title && !!got[0].text, `${r}: shared ${JSON.stringify(got[0] && got[0].url)}`);
+    check(22, (await p.locator(".share-msg").innerText()) === "", `${r}: nothing to say after the share sheet`);
+    await ctx.close();
+    // a browser without one (Facebook's in-app browser, most desktops): the address is copied, and the page says so
+    const c2 = await context(P);
+    await c2.addInitScript(() => {
+      window.__copied = [];
+      Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__copied.push(t); } }, configurable: true });
+    });
+    const q = await page(c2, `${BASE}${r}`);
+    await q.locator("[data-share-page]").click();
+    await q.waitForTimeout(200);
+    const copied = await q.evaluate(() => window.__copied);
+    check(22, copied.length === 1 && copied[0] === canon, `${r}: copied ${JSON.stringify(copied[0])}`);
+    check(22, (await q.locator(".share-msg").innerText()) === "Link copied", `${r}: says Link copied`);
+    await c2.close();
+    // a wide screen: the control is still under the answer, not on the first screen (on /lost-pets/ the board's column
+    // starts the page there, so the control closes the board instead of opening it)
+    for (const vp of [{ width: 1280, height: 800 }, { width: 1366, height: 768 }]) {
+      const cd = await context({ viewport: vp });
+      const d = await page(cd, `${BASE}${r}`);
+      const bd = await d.locator("[data-share-page]").boundingBox();
+      check(22, bd && bd.y > vp.height, `${r} at ${vp.width}x${vp.height}: below the first screen (y ${bd && Math.round(bd.y)})`);
+      await cd.close();
+    }
+    // no scripts: no button
+    const nj = await context(P, { js: false });
+    const n = await page(nj, `${BASE}${r}`);
+    check(22, !(await n.locator("[data-share-page]").isVisible()), `${r}: hidden without JavaScript`);
+    await nj.close();
+  }
+  const ctx = await context(P);
+  for (const r of ["/front/", "/map/", "/calendar/", "/crime/blotter/"]) {
+    const p = await page(ctx, BASE + r);
+    check(22, (await p.locator("[data-share-page]").count()) === 0, `${r}: no Send this page control`);
+    await p.close();
+  }
+  await ctx.close();
+  // the words after a tap. "Link copied" goes away by itself, and a second tap gets its own six seconds.
+  const noShare = () => Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+  const c3 = await context(P);
+  await c3.addInitScript(noShare);
+  await c3.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true }));
+  const t = await c3.newPage();
+  await t.clock.install();
+  await t.goto(`${BASE}/numbers/`);
+  const words = () => t.locator(".share-msg").innerText();
+  await t.locator("[data-share-page]").click();
+  await t.clock.runFor(5000);
+  const at5 = await words();
+  await t.locator("[data-share-page]").click();
+  await t.clock.runFor(5000);
+  const second5 = await words();
+  await t.clock.runFor(1500);
+  check(22, at5 === "Link copied" && second5 === "Link copied" && (await words()) === "",
+    `Link copied: "${at5}" at 5 s, "${second5}" 5 s after a second tap, then "${await words()}"`);
+  await c3.close();
+  // when copying fails the words hold the address, so they stay
+  const c4 = await context(P);
+  await c4.addInitScript(noShare);
+  await c4.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("refused"); } }, configurable: true });
+    document.execCommand = () => false;
+  });
+  const f = await c4.newPage();
+  await f.clock.install();
+  await f.goto(`${BASE}/lost-pets/`);
+  await f.locator("[data-share-page]").click();
+  await f.clock.runFor(500);
+  const failed0 = await f.locator(".share-msg").innerText();
+  await f.clock.runFor(60000);
+  const failed60 = await f.locator(".share-msg").innerText();
+  check(22, failed0 === "Couldn’t copy. The address is nk15068.com/lost-pets/" && failed60 === failed0,
+    `copy refused: "${failed0}", and after a minute "${failed60}"`);
+  check(22, await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "copy refused: the address does not widen the page");
+  await c4.close();
+  // the old copy method takes keyboard focus for a moment: it comes back to the control
+  const c5 = await context(D);
+  await c5.addInitScript(noShare);
+  await c5.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  const k = await page(c5, `${BASE}/crime/`);
+  await k.locator("[data-share-page]").focus();
+  await k.keyboard.press("Enter");
+  await k.waitForTimeout(200);
+  check(22, await k.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-share-page")),
+    `keyboard focus after the fallback copy is on ${await k.evaluate(() => document.activeElement && document.activeElement.tagName)}`);
+  await c5.close();
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? "ok  " : "FAIL"} #${r.n} ${r.msg}`);

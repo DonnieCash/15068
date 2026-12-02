@@ -2,6 +2,7 @@
 
 Page functions return either the <main> body as a string or a dict:
   {"body": str, "crumbs": [(label, "/path/" or None), …], "jsonld": [dict, …], "og_title": str,
+   "og_description": str (the share card's line when it differs from the route's description),
    "og_image": absolute URL, "head": extra <head> html, "updated": ISO date overriding the route's data date}
 Ad positions are marked in the body with <!--AD:mid--> and <!--AD:end-->; page_html() decides whether a slot
 goes there (see ad_slot()).
@@ -26,6 +27,11 @@ LEGACY_ANCHORS = {"map": "map/", "news": "news/", "pets": "lost-pets/", "towns":
                   "story": "history/", "eat": "eat/", "people": "history/people/", "directory": "directory/",
                   "sources": "sources/"}
 SHELTER = ("Animal Protectors", "724-339-7388")
+# the default share picture, site/img/og-15068.png: a committed file, 1200 x 630. The words describe that file; change
+# them when the picture changes.
+OG_IMAGE_SIZE = (1200, 630)
+OG_IMAGE_ALT = ("A road map of ZIP 15068 with New Kensington, Arnold and Lower Burrell labeled, beside the name NK15068 "
+                "and the words: lost and found pets, phone numbers, plain answers on crime, and a map of every road.")
 ADSENSE_RE = re.compile(r"^ca-pub-\d{16}$")
 AD_MARK = re.compile(r"<!--AD:(mid|end)-->")
 AD_MIN_WORDS = 250
@@ -87,6 +93,19 @@ def byline(D, R):
     who = f"Published by {esc(n)}" if n else "An independent guide to ZIP 15068"
     return (f' <span class="byline">{who} · <span class="by-links"><a href="{rel(R, "/about/")}">About</a> · '
             f'<a href="{rel(R, "/contact/")}">Contact</a></span></span>')
+
+
+def share_bar(D, R, text=None, title=None):
+    """A small 'Send this page' control: the phone's own share sheet where the browser has one, else it copies the
+    page's address. Hidden until the script wires it (00-shell.js, wireSharePage), so a visitor without scripts sees
+    no dead button. It loads nothing, sends nothing to us and stores nothing. The address is the page's canonical
+    one, so a visitor who arrived with ?fbclid=... or on a preview address passes on the clean link.
+    `text` is the line a share sheet puts before the link (default: the route's description)."""
+    text = R.desc if text is None else text
+    return ('<p class="sharebar no-print" hidden><button type="button" class="linkbtn" data-share-page '
+            f'data-title="{esc(title or short_title(R))}" data-text="{esc(text)}" '
+            f'data-url="{esc(site_url(D) + R.path)}">Send this page</button> '
+            '<span class="share-msg" role="status"></span></p>')
 
 
 def masthead(D, R, upd):
@@ -284,7 +303,13 @@ def page_html(D, R, result):
     canon = su + ("/404.html" if R.path == "/404.html" else R.path)
     robots = {"N": '<meta name="robots" content="noindex">', "NF": '<meta name="robots" content="noindex,follow">'}.get(R.index, "")
     og_title = res.get("og_title") or short_title(R)
-    og_img = res.get("og_image") or (su + "/img/og-15068.png" if (D["site"] / "img" / "og-15068.png").exists() else "")
+    og_desc = res.get("og_description") or R.desc
+    own_img = res.get("og_image")
+    og_img = own_img or (su + "/img/og-15068.png" if (D["site"] / "img" / "og-15068.png").exists() else "")
+    # the default picture's size and words; a page's own picture (a pet's photo) has neither on record
+    og_img_more = (f'<meta property="og:image:width" content="{OG_IMAGE_SIZE[0]}">'
+                   f'<meta property="og:image:height" content="{OG_IMAGE_SIZE[1]}">'
+                   f'<meta property="og:image:alt" content="{esc(OG_IMAGE_ALT)}">') if og_img and not own_img else ""
     lds = []
     if R.page == "home":
         lds.append(jsonld_website(D))
@@ -306,9 +331,9 @@ def page_html(D, R, result):
     head += [
         '<meta property="og:type" content="website"><meta property="og:site_name" content="NK15068">',
         f'<meta property="og:title" content="{esc(og_title)}">' +
-        (f'<meta property="og:description" content="{esc(R.desc)}">' if R.desc else ""),
+        (f'<meta property="og:description" content="{esc(og_desc)}">' if og_desc else ""),
         f'<meta property="og:url" content="{esc(canon)}">' +
-        (f'<meta property="og:image" content="{esc(og_img)}">' if og_img else ""),
+        (f'<meta property="og:image" content="{esc(og_img)}">' + og_img_more if og_img else ""),
         '<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#8a1c2b">',
         f'<link rel="icon" href="{root}favicon.svg" type="image/svg+xml"><link rel="manifest" href="{root}manifest.webmanifest">',
         THEME_BOOT, FONTS, f'<link rel="stylesheet" href="{root}assets/nk.css">',

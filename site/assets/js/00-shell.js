@@ -236,12 +236,17 @@
   /* ---------------- share and copy ---------------- */
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+    /* the old way selects a hidden text box, which takes keyboard focus: hand it back to the control that asked */
+    const was = document.activeElement;
+    const t = Object.assign(document.createElement("textarea"), { value: text });
     try {
-      const t = Object.assign(document.createElement("textarea"), { value: text });
       t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
       document.body.appendChild(t); t.select();
-      const ok = document.execCommand("copy"); t.remove(); return ok;
-    } catch (e) { return false; }
+      return document.execCommand("copy");
+    } catch (e) { return false; } finally {
+      t.remove();
+      if (was && was !== document.body && was.focus) was.focus({ preventScroll: true });
+    }
   }
   /* resolves "shared" | "copied" | "failed" (a cancelled share sheet counts as shared) */
   async function share({ title, text, url }) {
@@ -252,6 +257,36 @@
   }
   /* absolute URL of a site path, for sharing */
   const abs = (path) => new URL(ROOT + String(path).replace(/^\//, ""), location.href).href;
+
+  /* ---------------- "Send this page": the phone's own share sheet, else copy the page's address ----------------
+     Runs only on a tap. Nothing is sent to us, nothing is stored and no other site is contacted. */
+  function wireSharePage() {
+    $$("[data-share-page]").forEach((b) => {
+      const bar = b.closest(".sharebar") || b;
+      const msg = bar.querySelector(".share-msg");
+      let timer = 0;
+      /* "Link copied" clears itself after six seconds. keep=true leaves the words up: when copying failed, they hold
+         the address, and the visitor needs time to write it down. A newer message cancels the older one's timer. */
+      const say = (t, keep) => {
+        if (!msg) return;
+        clearTimeout(timer);
+        msg.textContent = t;
+        if (t && !keep) timer = setTimeout(() => { msg.textContent = ""; }, 6000);
+      };
+      bar.hidden = false;
+      b.addEventListener("click", async () => {
+        const d = b.dataset;
+        const url = d.url || location.href.split(/[?#]/)[0];
+        if (navigator.share) {
+          try { await navigator.share({ title: d.title || document.title, text: d.text || undefined, url }); say(""); return; }
+          catch (e) { if (e && e.name === "AbortError") return; /* the sheet was closed: nothing to say */ }
+        }
+        const shown = url.replace("https://", "").replace("http://", "");
+        const ok = await copy(url);
+        say(ok ? "Link copied" : "Couldn’t copy. The address is " + shown, !ok);
+      });
+    });
+  }
 
   const NKS = window.NKS = {
     $, $$, esc, fmt, ROOT, url: (p) => ROOT + String(p).replace(/^\//, ""),
@@ -269,6 +304,7 @@
 
   syncTheme();
   wireMore();
+  wireSharePage();
   relabel();
   fadeWide();
   void NKS;

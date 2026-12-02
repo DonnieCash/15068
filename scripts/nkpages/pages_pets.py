@@ -12,7 +12,7 @@ from . import pets as P
 from .data import updated
 from .fmt import esc
 from .routes import dynamic
-from .shell import page_html, rel, site_url
+from .shell import page_html, rel, share_bar, site_url
 
 # --------------------------------------------------------------------------- research items
 
@@ -324,6 +324,7 @@ def lost_pets(D, R):
 {corner_row()}
 <div class="board" id="pets-list">{cards}{empty}{post_box(D, R)}</div>
 {rss}
+{share_bar(D, R)}
 </section>
 <section class="sec" id="lost" aria-labelledby="lost-h"><h2 id="lost-h">If your pet is missing: the first 48 hours</h2>
 {lost_html}

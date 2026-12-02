@@ -406,6 +406,41 @@ def fbi_through(D):
     return f"{lead}: " + ", ".join(f"{join_and(ts)} through {y}" for y, ts in sorted(by.items(), reverse=True))
 
 
+def partial_towns(D):
+    """The cities whose latest comparison is by monthly average, because a year in it has months missing."""
+    out = []
+    for t in CORE_TOWNS:
+        a, b = latest_pair(agency(D, t))
+        if a is not None and b is not None and (partial(a) or partial(b)):
+            out.append(t)
+    return out
+
+
+def monthly_note(towns):
+    """'Arnold and Lower Burrell are compared by monthly average because their reports have months missing.'
+    The "say so" of the comparison rule, for a place that prints the headline without the rows under it."""
+    if not towns:
+        return ""
+    if len(towns) == 1:
+        return f"{towns[0]} is compared by monthly average because its reports have months missing."
+    who = "All three cities" if len(towns) == len(CORE_TOWNS) else join_and(towns)
+    return f"{who} are compared by monthly average because their reports have months missing."
+
+
+def headline_stands_alone(D):
+    """False when a partial year makes a city's direction run against its plain counts ('rose' on a higher monthly
+    average, with a lower count over fewer months). The headline then needs the rows printed under it, as on the
+    front page, and must not be quoted on its own."""
+    for t in CORE_TOWNS:
+        a, b = latest_pair(agency(D, t))
+        if a is None or b is None or not (partial(a) or partial(b)):
+            continue
+        word, more = direction(a, b), a["violent"] - b["violent"]
+        if (word == "up" and more <= 0) or (word == "down" and more >= 0):
+            return False
+    return True
+
+
 # --------------------------------------------------------------------------- chart findings (hub)
 
 

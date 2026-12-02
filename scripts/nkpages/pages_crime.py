@@ -10,7 +10,7 @@ from . import charts, fmt
 from . import sentences as S
 from .data import CORE_TOWNS, SLUG_TOWNS, TOWN_SLUGS, updated
 from .fmt import esc
-from .shell import rel, site_url
+from .shell import rel, share_bar, site_url
 
 FBI_URL = S.FBI_SOURCE
 CAT = {"violent": "Violent", "property": "Property", "police": "Police and other"}
@@ -358,14 +358,32 @@ def stats_table(D, town):
 # --------------------------------------------------------------------------- /crime/
 
 
+def hub_card_line(D):
+    """The share card's answer for /crime/: the front page's headline and who reported the figures, then the two
+    cautions the pages give with it: which cities are compared by monthly average (on the front page the rows under
+    the headline say so; a card has no rows), and the small-numbers note when it applies. A preview is cut short, so
+    the answer and its source come first.
+    '' (the card keeps the page's plain description) when there are no figures, or when a partial year makes the
+    headline say "rose" over a lower count: that sentence is only fair with its numbers beside it."""
+    rows = S.home_crime_rows(D)
+    if not rows or not S.headline_stands_alone(D):
+        return ""
+    parts = [S.home_crime_headline(rows) + ", according to each police department's reports to the FBI.",
+             S.monthly_note(S.partial_towns(D)),
+             S.SMALL_NOTE if any(S.small_numbers(D, t) for t in CORE_TOWNS) else ""]
+    return " ".join(p for p in parts if p)
+
+
 def crime_hub(D, R):
     y0, y1 = fbi_years(D)
     safety = D["safety"]
     rows = {r["town"]: r for r in S.home_crime_rows(D)}
+    card = hub_card_line(D)
     answers = "".join(
         f'<div class="ans" data-town="{esc(t)}"><p>{S.short_answer(D, t)} '
         f'<a class="go" href="{rel(R, "/crime/" + TOWN_SLUGS[t] + "/")}">Full report ›</a></p></div>' for t in CORE_TOWNS)
-    short = (f'<div class="answers" id="answers">{answers}</div>{small_note(D, CORE_TOWNS)}{fbi_credit()}')
+    short = (f'<div class="answers" id="answers">{answers}</div>{small_note(D, CORE_TOWNS)}{fbi_credit()}'
+             + share_bar(D, R, card or None, R.h1))
     vf = S.violent_finding(D)
     pf, pnote = S.property_finding(D)
     violent = (f'<p class="finding">{esc(vf)}</p><p class="chatter">Violent crimes per 1,000 residents, as each department '
@@ -406,7 +424,10 @@ def crime_hub(D, R):
         + "</div>")
     ld = fbi_dataset(D, R, "Crime reported by New Kensington, Arnold and Lower Burrell police",
                      "the New Kensington, Arnold and Lower Burrell police departments")
-    return {"body": body, "jsonld": [ld]}
+    res = {"body": body, "jsonld": [ld]}
+    if card:  # the card asks the page's question and gives its answer; the meta description stays the route's
+        res.update(og_title=R.h1, og_description=card)
+    return res
 
 
 # --------------------------------------------------------------------------- /crime/<town>/
