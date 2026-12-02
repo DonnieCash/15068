@@ -239,12 +239,17 @@
   /* ---------------- share and copy ---------------- */
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+    /* the old way selects a hidden text box, which takes keyboard focus: hand it back to the control that asked */
+    const was = document.activeElement;
+    const t = Object.assign(document.createElement("textarea"), { value: text });
     try {
-      const t = Object.assign(document.createElement("textarea"), { value: text });
       t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
       document.body.appendChild(t); t.select();
-      const ok = document.execCommand("copy"); t.remove(); return ok;
-    } catch (e) { return false; }
+      return document.execCommand("copy");
+    } catch (e) { return false; } finally {
+      t.remove();
+      if (was && was !== document.body && was.focus) was.focus({ preventScroll: true });
+    }
   }
   /* resolves "shared" | "copied" | "failed" (a cancelled share sheet counts as shared) */
   async function share({ title, text, url }) {
@@ -262,10 +267,14 @@
     $$("[data-share-page]").forEach((b) => {
       const bar = b.closest(".sharebar") || b;
       const msg = bar.querySelector(".share-msg");
-      const say = (t) => {
+      let timer = 0;
+      /* "Link copied" clears itself after six seconds. keep=true leaves the words up: when copying failed, they hold
+         the address, and the visitor needs time to write it down. A newer message cancels the older one's timer. */
+      const say = (t, keep) => {
         if (!msg) return;
+        clearTimeout(timer);
         msg.textContent = t;
-        if (t) setTimeout(() => { if (msg.textContent === t) msg.textContent = ""; }, 6000);
+        if (t && !keep) timer = setTimeout(() => { msg.textContent = ""; }, 6000);
       };
       bar.hidden = false;
       b.addEventListener("click", async () => {
@@ -276,7 +285,8 @@
           catch (e) { if (e && e.name === "AbortError") return; /* the sheet was closed: nothing to say */ }
         }
         const shown = url.replace("https://", "").replace("http://", "");
-        say((await copy(url)) ? "Link copied" : "Couldn’t copy. The address is " + shown);
+        const ok = await copy(url);
+        say(ok ? "Link copied" : "Couldn’t copy. The address is " + shown, !ok);
       });
     });
   }
@@ -842,6 +852,9 @@
       if ($$(".cal-row", list).length >= 3) break;
       if (li.dataset.date >= t && !$$(".cal-row", list).some((r) => r.dataset.id === li.dataset.id)) list.appendChild(document.importNode(li, true));
     }
+    /* the line that explains "(expected)" shows exactly while an expected row is on screen */
+    const note = $("#cal-note");
+    if (note) note.hidden = !list.querySelector(".exp");
     S.relabel(list);
   }
 
@@ -1414,7 +1427,8 @@
     if (!NK || !ex || !canvas || !card) return;
     const cap = loading && loading.querySelector("figcaption");
     const Q = S.qs();
-    const hintOff = () => ex.setAttribute("data-hint-off", "");
+    const hintEl = $("#map-hint"), hintText = hintEl ? hintEl.textContent : "";
+    const hintOff = () => { ex.setAttribute("data-hint-off", ""); if (hintEl) hintEl.hidden = true; };
     let meta, W, places, streets;
     try {
       [meta, W, places, streets] = await Promise.all([NK.getJSON("meta.json"), NK.loadWorld({ keepLines: true }),
@@ -1427,10 +1441,16 @@
     }
     places.forEach((p, i) => { p.id = i; });
     const police = (readJSON("#map-data") || {}).police || {};
+    /* what a fitted view must stay clear of. On a phone the top is the search panel with its title and the hint line
+       (it ends 115 px down: 60-map.css; tests/test_pages_map.py checks that nothing fitted lands under it) and the bottom
+       160 px are kept for the card. The first view opens with no card, so there the bottom keeps only the credit line.
+       On a wide screen the left 410 px are the search panel. */
+    const insetFor = (w, first) => (isPhone() ? { top: 116, bottom: first ? 24 : 160 }
+      : { top: 40, bottom: 30, left: w >= 900 ? 410 : 0, right: 70 });
     /* a "Use my location" spot: while it is on screen the view never goes into ?at= (it would give the position away) */
     let located = null;
     const map = new NK.Map2D(canvas, W, {
-      initial: TOWNS_BOX, scaleEl: $("#scale"), hold: true,
+      initial: TOWNS_BOX, firstInset: (m) => insetFor(m.w, true), scaleEl: $("#scale"), hold: true,
       onSelect: (p) => pick(p),
       onView: (v) => {
         if (located) {
@@ -1461,6 +1481,7 @@
         return { x: r.left + pin.x, y: r.top + pin.y };
       },
       view: () => map.view(),
+      get settled() { return settled; }, // the arrival view is in place (a test waits for this, not for a time)
     };
 
     /* ---------- where things go: on phone a selected point sits at 35% of the height, above the sheet ---------- */
@@ -1472,9 +1493,7 @@
       if (arriving) map.setView(x - offX() / s, y + offY() / s, s);
       else map.flyTo(x, y, s, { offsetX: offX(), offsetY: offY() });
     }
-    /* what a fitted view must stay clear of. On a phone the top is the search panel with its title and the hint line
-       (it ends 115 px down: 60-map.css; tests/test_pages_map.py checks that nothing fitted lands under it) */
-    const inset = () => (isPhone() ? { top: 116, bottom: 160 } : { top: 40, bottom: 30, left: map.w >= 900 ? 410 : 0, right: 70 });
+    const inset = () => insetFor(map.w);
     function fitBox(b) { if (!(arriving && atSet)) map.fitView(b, inset(), 3); }
     function fitPoints(pts, pad = 250) {
       if (!pts.length) return;
@@ -1543,6 +1562,8 @@
       if (b) b.setAttribute("aria-pressed", String(on));
       map.hover = null; map.dirty = true;
       syncLegend();
+      /* with crashes or incidents on, a tap picks a marker and never a place */
+      if (hintEl) hintEl.textContent = L.crashes || L.incidents ? hintEl.dataset.markers || hintText : hintText;
       if (!on && map.sel && ((key === "pets" && map.sel.status) || (key === "crashes" && map.sel.yr != null) || (key === "incidents" && map.sel.k && map.sel.d))) closeCard();
       if (write) S.setQS({ layer: OVERLAYS.filter((k) => L[k]).join(",") || "none" });
     }
@@ -2012,7 +2033,10 @@
         else showMsg("That incident isn't in the current data.", `<p><a class="go" href="${esc(S.url("crime/blotter/"))}">The police blotter ›</a></p>`);
       }
     }
-    const release = () => { map.hold = false; map.dirty = true; if (loading) loading.hidden = true; };
+    const release = () => {
+      map.hold = false; map.dirty = true; if (loading) loading.hidden = true;
+      if (hintEl && !ex.hasAttribute("data-hint-off")) hintEl.hidden = false; // the map is there to tap now
+    };
     /* a choice made while the arrival still waits (a listing on a slow board) ends it: the map shows and moves at once */
     const takeOver = () => { acted = true; if (arriving) { arriving = false; release(); } };
     const done = arrive().catch((e) => console.warn(e));

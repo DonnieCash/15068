@@ -62,19 +62,47 @@ class FrontDoor(unittest.TestCase):
         links = [(a.get("href")) for tag, a in self.p.tags if tag == "a"]
         self.assertEqual(links[:3], ["lost-pets/", "numbers/", "crime/"])  # the three errands come first
         self.assertEqual([h for h in links if h.startswith("tel:")], ["tel:+17243397388"])  # the shelter, one tap
-        self.assertEqual(links.index("live/hub/") > 2, True)  # the 3D map is offered after the errands, not instead
-        self.assertIn("front/", links)
-        for h in ("about/", "contact/"):
-            self.assertIn(h, links)
+        # the 3D map is offered after the errands and the shelter's number, not instead of them
+        self.assertEqual(links, ["lost-pets/", "numbers/", "crime/", "tel:+17243397388", "live/hub/", "front/", "about/",
+                                 "contact/"])
         text = " ".join("".join(self.p.main_text).split())
         self.assertIn(PF.PURPOSE, text)
         self.assertEqual(self.p.h1, ["NK15068"])
         self.assertIn(PF.LINK_MAP, text)
         self.assertIn(PF.LINK_GUIDE, text)
-        self.assertIn('<form role="search" action="search/" method="get">', self.t)
-        self.assertNotIn("published by", text)  # site.json names no owner; nothing is invented
         for tag in ("img", "ins", "aside", "header", "footer"):
             self.assertNotIn(f"<{tag}", self.t, tag)
+
+    def test_the_search_box_has_a_name_people_and_screen_readers_get(self):
+        """A visible label tied to the box: a hidden one leaves it nameless in Chromium. The box is named q, which is
+        what /search/ reads."""
+        self.assertIn('<form role="search" action="search/" method="get"><label for="q">Search 15068</label>', self.t)
+        self.assertIn(f'<input id="q" name="q" type="search" placeholder="{PF.SEARCH_HINT}" autocomplete="off">', self.t)
+        self.assertNotRegex(self.t, r"<label[^>]*\bhidden")
+        self.assertIn(PF.SEARCH_LABEL, " ".join("".join(self.p.main_text).split()))
+        self.assertTrue((self.out / "search/index.html").exists())
+        self.assertIn('get("q")', (self.out / "assets/app.js").read_text(encoding="utf-8") + (ROOT / "site/assets/search.js").read_text(encoding="utf-8"))
+
+    def test_it_says_who_publishes_it_and_invents_no_one(self):
+        owner = (json.loads((ROOT / "data/site.json").read_text()).get("owner_name") or "").strip()
+        by = re.search(r'<p class="byline">(.*?)</p>', self.t, re.S).group(1)
+        links = ' · <a href="about/">About</a> · <a href="contact/">Contact</a>'
+        self.assertEqual(by, (f"Published by {owner}" if owner else "An independent guide to ZIP 15068") + links)
+        named = re.search(r'<p class="byline">(.*?)</p>', html_of(build("ads"), "/"), re.S).group(1)
+        self.assertEqual(named, "Published by Test Owner" + links)  # the ads fixture names a publisher
+
+    def test_the_map_is_described_as_the_map_describes_itself(self):
+        """The live map covers New Kensington and Arnold and ends partway into Lower Burrell, and says so itself."""
+        self.assertEqual(PF.LINK_MAP_NOTE, "A 3D map of New Kensington and Arnold.")
+        self.assertIn(f"<p>{PF.LINK_MAP_NOTE}</p>", self.t)
+        hub = (ROOT / "site/live/hub/index.html").read_text(encoding="utf-8")
+        self.assertIn("A 3D map of New Kensington and Arnold", hub)
+        self.assertNotIn("three towns", self.t.split("</nav>")[1])
+
+    def test_the_browsers_bar_matches_the_page(self):
+        self.assertIn('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">', self.t)
+        self.assertIn('<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">', self.t)
+        self.assertEqual(self.t.count('name="theme-color"'), 2)
 
     def test_loads_nothing_and_shows_no_ads(self):
         t = self.t
@@ -83,10 +111,9 @@ class FrontDoor(unittest.TestCase):
         self.assertNotIn('rel="stylesheet"', t)
         for needle in ("adsbygoogle", "pagead2", "googlesyndication", 'class="adslot', "fonts.googleapis"):
             self.assertNotIn(needle, t)
-        ads = build("ads")
-        on = (ads / "index.html").read_text(encoding="utf-8")  # the same page with ads switched on (and an owner named)
-        self.assertIn(" · published by Test Owner", on)
-        self.assertEqual(on.replace(" · published by Test Owner", ""), t)
+        # the same page with ads switched on: only the publisher's name differs (the ads fixture names one)
+        strip = lambda page: re.sub(r'<p class="byline">.*?</p>', "", page, flags=re.S)
+        self.assertEqual(strip((build("ads") / "index.html").read_text(encoding="utf-8")), strip(t))
 
     def test_links_are_relative_so_any_base_path_works(self):
         self.assertNotIn('href="/', self.t)
@@ -102,7 +129,7 @@ class FrontDoor(unittest.TestCase):
         self.assertIn("<loc>https://nk15068.com/front/</loc>", sm)
         found = [p["u"] for p in json.loads((self.out / "data/search.json").read_text())["pages"]]
         self.assertIn("front/", found)  # the guide's front page is a search result ...
-        self.assertNotIn("", found)  # ... the front door, which only forwards, is not
+        self.assertNotIn("", found)  # ... the front door, a doorway and not content, is not
 
     def test_a_rebuild_never_puts_the_old_front_page_back_at_the_root(self):
         self.assertNotIn("This week in 15068", self.t)
@@ -137,14 +164,28 @@ class ForwardingScript(unittest.TestCase):
         ("guide, bare", "?guide", "", {}, "front/", {}),
         ("guide among others", "?a=1&guide=1", "", {}, "front/", {}),
         ("guide keeps a hash", "?guide=1", "#pets-box", {}, "front/#pets-box", {}),
-        ("not the guide: a longer name", "?guidebook=1", "", {}, "live/hub/?guidebook=1", {}),
+        ("not the guide: a longer name stays", "?guidebook=1", "", {}, None, {}),
         ("a first visit stays on the page, and nothing is stored", "", "", {}, None, {}),
         ("a later visit is the same, and what the site has stored is left alone", "", "", {"nk-theme": "dark"}, None, {"nk-theme": "dark"}),
         ("a Facebook link stays on the page", "?fbclid=abc123", "", {}, None, {}),
-        ("so do the other link-tracking parameters", "?utm_source=fb&utm_medium=post&gclid=1&igshid=2&ref=x&mc_cid=3&fb_action_ids=4", "", {}, None, {}),
-        ("a query the map may read goes on to it", "?s=foo", "", {}, "live/hub/?s=foo", {}),
-        ("a map query among tracking ones still goes", "?fbclid=abc&s=foo", "", {}, "live/hub/?fbclid=abc&s=foo", {}),
-        ("a tracking name that is only a prefix of a map one", "?refx=1", "", {}, "live/hub/?refx=1", {}),
+        ("so do the usual link-tracking names", "?utm_source=fb&utm_medium=post&gclid=1&igshid=2&ref=x&mc_cid=3&fb_action_ids=4", "", {}, None, {}),
+        ("and the ones nobody listed: Microsoft ads", "?msclkid=x", "", {}, None, {}),
+        ("Google ads", "?gad_source=1&gclid=x", "", {}, None, {}),
+        ("a newsletter tool", "?utm_source=nl&_hsmi=1", "", {}, None, {}),
+        ("Google Translate's own address for the page", "?_x_tr_sl=auto&_x_tr_tl=es&_x_tr_hl=en", "", {}, None, {}),
+        ("a link escaped twice", "?utm_source=fb&amp;utm_medium=post", "", {}, None, {}),
+        ("capital letters", "?FBCLID=abc", "", {}, None, {}),
+        ("a question mark inside a value", "?utm_campaign=lost+pet?+call+first", "", {}, None, {}),
+        ("a name the map does not read", "?s=foo", "", {}, None, {}),
+        ("an empty query", "?", "", {}, None, {}),
+        ("the map's own names go on to it: time", "?time=night", "", {}, "live/hub/?time=night", {}),
+        ("tier", "?tier=phone", "", {}, "live/hub/?tier=phone", {}),
+        ("at", "?at=2026-12-24T18:00", "", {}, "live/hub/?at=2026-12-24T18:00", {}),
+        ("demo", "?demo=pulse", "", {}, "live/hub/?demo=pulse", {}),
+        ("a map name among tracking ones takes the whole query along", "?fbclid=abc&time=dusk", "", {}, "live/hub/?fbclid=abc&time=dusk", {}),
+        ("a map name only as a value is not a map name", "?utm_source=time", "", {}, None, {}),
+        ("a longer name that starts like a map one", "?timeline=1", "", {}, None, {}),
+        ("a prototype name is not a map name", "?constructor=1", "", {}, None, {}),
         ("the invitation's own address still opens it", "", "#five", {}, "live/hub/#five", {}),
         ("any other hash", "", "#something", {}, "live/hub/#something", {}),
         ("a bare # stays on the page", "", "#", {}, None, {}),
@@ -166,20 +207,45 @@ class ForwardingScript(unittest.TestCase):
             "for(const c of inp.cases){const store=(typeof c.store==='object')?{...c.store}:{};let to=null,calls=0;"
             "const localStorage={getItem(k){if(c.store==='throws-get')throw new Error('blocked');return k in store?store[k]:null},"
             "setItem(k,v){if(c.store==='throws-set')throw new Error('full');store[k]=String(v)}};"
-            "const location={search:c.search,hash:c.hash,replace(u){calls++;to=u}};"
-            "vm.runInNewContext(inp.script,{location,localStorage,Object});out.push({to,calls,store});}"
+            "const location={search:c.search,hash:c.hash,replace(u){calls++;to=u}};const heard={};"
+            "vm.runInNewContext(inp.script,{location,localStorage,Object,addEventListener(t,f){heard[t]=f}});"
+            "const first={to,calls};let later=null;"
+            "if(c.then){to=null;calls=0;location.hash=c.then;if(heard.hashchange)heard.hashchange();later={to,calls};}"
+            "out.push({to:first.to,calls:first.calls,store,later,listens:Object.keys(heard)});}"
             "process.stdout.write(JSON.stringify(out));"
         )
         cases = [{"search": s, "hash": h, "store": st} for _, s, h, st, _, _ in self.CASES]
+        # the page is open and only the #part changes (a typed or pasted /#map): the same rule runs again
+        later = [("", "", "#map", "map/"), ("", "", "#five", "live/hub/#five"), ("?fbclid=x", "", "#pets", "lost-pets/"),
+                 ("", "", "#", None), ("?utm_source=fb", "", "#", None)]
+        cases += [{"search": s, "hash": h, "store": {}, "then": then} for s, h, then, _ in later]
         r = subprocess.run([node, "-e", js], input=json.dumps({"script": script, "cases": cases}), capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         got = json.loads(r.stdout)
-        self.assertEqual(len(got), len(self.CASES))
+        self.assertEqual(len(got), len(self.CASES) + len(later))
+        for (s_, h_, then, want), g in zip(later, got[len(self.CASES):]):
+            with self.subTest(then=then):
+                self.assertEqual(g["listens"], ["hashchange"])
+                self.assertEqual((g["to"], g["calls"]), (None, 0), "the door stays at first")
+                self.assertEqual(g["later"]["to"], want)
+                self.assertEqual(g["later"]["calls"], 0 if want is None else 1)
         for (name, s, h, st, want_to, want_store), g in zip(self.CASES, got):
             with self.subTest(case=name):
                 self.assertEqual(g["to"], want_to)
                 self.assertEqual(g["calls"], 0 if want_to is None else 1, "location.replace is called once, or not at all")
                 self.assertEqual(g["store"], want_store)
+
+
+    def test_the_maps_own_query_names_are_the_ones_the_map_reads(self):
+        """MAP_QUERY is short on purpose (everything else stays at the door). Each name must still be read by the live
+        map's code, and the script must carry exactly this list."""
+        self.assertEqual(PF.MAP_QUERY, ("tier", "time", "at", "demo"))
+        hub = ROOT / "site/live/hub"
+        code = (hub / "hub.js").read_text(encoding="utf-8") + (hub / "pulse/pulse.js").read_text(encoding="utf-8")
+        for name in PF.MAP_QUERY:
+            self.assertRegex(code, rf"\.get\('{name}'\)", name)
+        self.assertIn("map={" + ",".join(f"{k}:1" for k in PF.MAP_QUERY) + "}", PF.forward_js())
+        self.assertNotRegex(PF.forward_js(), r"fbclid|utm_|gclid")  # no list of other people's names to keep up
 
 
 @needs_site
@@ -212,7 +278,7 @@ class GuideFrontPage(unittest.TestCase):
                 if url.netloc != "nk15068.com":  # other sites' addresses are not ours to judge
                     continue
                 with self.subTest(route=r.path, href=u):
-                    self.assertNotEqual(url.path, "/", "links to the front door, which forwards to the live map")
+                    self.assertNotEqual(url.path, "/", "links to the front door, not to the guide's front page")
 
     def test_logo_more_menu_404_and_breadcrumbs_go_to_front(self):
         for path in ("/about/", "/crime/arnold/", "/lost-pets/post/"):

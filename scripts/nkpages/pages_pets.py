@@ -319,13 +319,13 @@ def lost_pets(D, R):
 </div>
 {card}
 <div class="lp-main">
-{share_bar(D, R)}
 <section class="board-sec" id="board" aria-labelledby="board-h" data-state="{state}"{f' data-fetched="{esc(fetched)}"' if fetched else ""}{P.data_attrs(D)} data-pawboost="{esc(board_url(D, "^PawBoost"))}" data-petco="{esc(board_url(D, "^Petco"))}">
 <h2 class="lh board-h" id="board-h"><span>The board</span><span class="board-count" id="board-count">{count}</span></h2>
 <p id="pets-status" role="status">{status_text(D, state, fetched, R)}</p>
 {corner_row()}
 <div class="board" id="pets-list">{cards}{empty}{post_box(D, R)}</div>
 {rss}
+{share_bar(D, R)}
 </section>
 <section class="sec" id="lost" aria-labelledby="lost-h"><h2 id="lost-h">If your pet is missing: the first 48 hours</h2>
 {lost_html}
