@@ -1152,7 +1152,7 @@ def _month_year(iso):
 LOCAL_KEYS = [
     ("nk-theme", "your light or dark theme choice, when you pick one"),
     ("nk-town", "your town, when you choose &ldquo;Make … my town&rdquo; or pick one on Phone numbers or Lost pets, "
-                "so that town comes first"),
+                "so that town comes first and is already picked on the Post a pet form"),
     ("nk-corner", "the corner or street you typed on the lost-pets board or the map, only if you tap Remember"),
     ("nk-last-visit", "when you last opened the site, for the &ldquo;since your last visit&rdquo; line and the new-listing badge"),
     ("nk-seen-pets", "when you last looked at the lost and found board, so new listings can be marked"),

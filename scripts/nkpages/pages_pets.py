@@ -198,7 +198,8 @@ def found_steps(D, R):
                      f'{link(chip["url"], "AAHA lookup ›")}')
         srcs.append(chip["source"])
     if petco_tip:
-        steps.append(f'{link(post, "Post it here", False)} and on {link(petco, "Petco Love Lost")} and '
+        # ?status=found: the form opens on Found, not on its first option Lost (30-pets.js reads it)
+        steps.append(f'{link(post + "?status=found", "Post it here", False)} and on {link(petco, "Petco Love Lost")} and '
                      f'{link(paw, "PawBoost")}.')
         srcs.append(petco_tip["source"])
     if rescue:
@@ -356,7 +357,7 @@ def lost_pets_post(D, R):
             if email else "")
     body = f"""<div class="page post-page">
 <h1>{esc(R.h1)}</h1>
-<p class="deck">Fill this in once. We&rsquo;ll open GitHub&rsquo;s form with it already typed, make you a flyer, and point you to two free boards that don&rsquo;t need an account.</p>
+<p class="deck">Fill this in once. Posting to the board takes a free GitHub account: we&rsquo;ll open GitHub&rsquo;s form with your details already typed. No GitHub account? The same details make a flyer and work on two other free boards.</p>
 <div class="post-grid">
 <form class="petform" id="post-form" action="https://github.com/{esc(repo)}/issues/new" method="get" target="_blank" data-email="{esc(email)}">
 <input type="hidden" name="template" value="lost-found-pet.yml">

@@ -699,6 +699,90 @@ if (want(22)) {
   await c5.close();
 }
 
+// 23 — Post a pet: the town this phone already chose is picked; with none it stays New Kensington; a flyer draft wins;
+// and the form still builds a GitHub address with every field
+if (want(23)) {
+  const town = async (init) => {
+    const ctx = await context(P);
+    if (init) await ctx.addInitScript(init);
+    const p = await page(ctx, `${BASE}/lost-pets/post/`);
+    const v = await p.locator("#f-town").inputValue();
+    return { ctx, p, v };
+  };
+  let r = await town();
+  check(23, r.v === "New Kensington", `no stored town -> ${r.v}`);
+  await r.ctx.close();
+  r = await town(() => { try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ } });
+  check(23, r.v === "Arnold", `nk-town Arnold -> ${r.v}`);
+  await r.p.selectOption("#f-town", "Lower Burrell");
+  check(23, (await r.p.locator("#f-town").inputValue()) === "Lower Burrell", "the box stays editable");
+  await r.p.fill("#f-desc", "Brown beagle, red collar");
+  await r.p.fill("#f-near", "1234 Fifth Avenue & 9th Street");
+  await r.p.fill("#f-contact", "724-555-0100");
+  await r.ctx.route(/^https:\/\/github\.com\//, (rt) => rt.fulfill({ contentType: "text/html", body: "<title>GitHub</title>" })); // only the address matters
+  const [tab] = await Promise.all([r.ctx.waitForEvent("page"), r.p.click("#post-gh")]);
+  await tab.waitForLoadState("load").catch(() => {});
+  const u = new URL(tab.url());
+  check(23, u.hostname === "github.com" && u.pathname.endsWith("/issues/new") && u.searchParams.get("town") === "Lower Burrell",
+    `GitHub form address carries the chosen town: ${u.searchParams.get("town")}`);
+  check(23, !/\b1234\b/.test(u.searchParams.get("near") || ""), `house number removed from near: ${u.searchParams.get("near")}`);
+  await r.ctx.close();
+  {
+    // a browser that puts the visitor's answers back before the page's scripts run (Firefox, on a reload or Back), played
+    // here by setting the fields as they are parsed: typed text came back, so the picks leave the visitor's choices
+    // alone, even the first options (New Kensington, Lost) over a stored Arnold and ?status=found
+    const c = await context(P);
+    await c.addInitScript(() => {
+      try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ }
+      const back = { "f-desc": "Brown beagle, red collar", "f-town": "New Kensington", "f-status": "Lost" }, done = new Set();
+      new MutationObserver(() => {
+        for (const [id, v] of Object.entries(back)) {
+          const el = document.getElementById(id);
+          if (!el || done.has(id) || (el.tagName === "SELECT" && ![...el.options].some((o) => o.value === v))) continue;
+          el.value = v; done.add(id);
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const p = await page(c, `${BASE}/lost-pets/post/?status=found`);
+    const got = [await p.locator("#f-town").inputValue(), await p.locator("#f-status").inputValue(), await p.locator("#f-desc").inputValue()];
+    check(23, got.join("|") === "New Kensington|Lost|Brown beagle, red collar", `answers the browser brought back are left alone: ${got.join(", ")}`);
+    await c.close();
+    // a reload of a form with nothing typed in it picks again (Chromium starts a reloaded form afresh): a finder who
+    // reloads ?status=found still gets Found
+    const c2 = await context(P);
+    await c2.addInitScript(() => { try { localStorage.setItem("nk-town", "Arnold"); } catch (e) { /* none */ } });
+    const q = await page(c2, `${BASE}/lost-pets/post/?status=found`);
+    await q.reload();
+    const again = [await q.locator("#f-town").inputValue(), await q.locator("#f-status").inputValue()];
+    check(23, again.join() === "Arnold,Found", `a reload of an untouched form picks again: ${again.join(", ")}`);
+    await c2.close();
+  }
+  r = await town(() => { try { localStorage.setItem("nk-town", "Bogus"); } catch (e) { /* none */ } });
+  check(23, r.v === "New Kensington", `a stored value that is not a town is ignored -> ${r.v}`);
+  await r.ctx.close();
+  r = await town(() => {
+    try {
+      localStorage.setItem("nk-town", "Arnold");
+      sessionStorage.setItem("nk-flyer-draft", JSON.stringify({ status: "found", animal: "cat", town: "Lower Burrell", desc: "Gray cat", near: "Leechburg Road", contact: "x" }));
+    } catch (e) { /* none */ }
+  });
+  check(23, r.v === "Lower Burrell", `a flyer draft wins over the stored town -> ${r.v}`);
+  await r.ctx.close();
+  // what happened: the found checklist's link opens the form on Found; anything that is not one of the three words is ignored
+  const ctx = await context(P);
+  const status = async (q) => { const p = await page(ctx, `${BASE}/lost-pets/post/${q}`); const v = await p.locator("#f-status").inputValue(); await p.close(); return v; };
+  const lp = await page(ctx, `${BASE}/lost-pets/`);
+  const href = await lp.locator("#found-steps a", { hasText: "Post it here" }).getAttribute("href");
+  await lp.close();
+  check(23, /(^|\/)lost-pets\/post\/\?status=found$/.test(href || ""), `the found checklist links to ${href}`);
+  for (const [q, want] of [["", "Lost"], ["?status=found", "Found"], ["?status=FOUND", "Found"], ["?status=spotted", "Spotted"],
+    ["?status=constructor", "Lost"], ["?status=<b>", "Lost"], ["?status=", "Lost"]]) {
+    const got = await status(q);
+    check(23, got === want, `/lost-pets/post/${q} opens on ${got}`);
+  }
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? "ok  " : "FAIL"} #${r.n} ${r.msg}`);
