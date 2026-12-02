@@ -86,9 +86,13 @@
     const police = (readJSON("#map-data") || {}).police || {};
     /* what a fitted view must stay clear of. On a phone the top is the search panel with its title and the hint line
        (it ends 115 px down: 60-map.css; tests/test_pages_map.py checks that nothing fitted lands under it) and the bottom
-       160 px are kept for the card. The first view opens with no card, so there the bottom keeps only the credit line.
-       On a wide screen the left 410 px are the search panel. */
-    const insetFor = (w, first) => (isPhone() ? { top: 116, bottom: first ? 24 : 160 }
+       160 px are kept for the card and the key, more when the key is taller. The first view opens with no card and no
+       layer key yet, so there the bottom keeps only the credit line. On a wide screen the left 410 px are the panel. */
+    const keyRoom = () => {
+      const k = $("#inc-legend");
+      return k && !k.hidden && k.offsetHeight ? ex.clientHeight - k.offsetTop + 4 : 0;
+    };
+    const insetFor = (w, first) => (isPhone() ? { top: 116, bottom: first ? 24 : Math.max(160, keyRoom()) }
       : { top: 40, bottom: 30, left: w >= 900 ? 410 : 0, right: 70 });
     /* a "Use my location" spot: while it is on screen the view never goes into ?at= (it would give the position away) */
     let located = null;
