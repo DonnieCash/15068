@@ -77,7 +77,7 @@ class FrontDoor(unittest.TestCase):
         """A visible label tied to the box: a hidden one leaves it nameless in Chromium. The box is named q, which is
         what /search/ reads."""
         self.assertIn('<form role="search" action="search/" method="get"><label for="q">Search 15068</label>', self.t)
-        self.assertIn('<input id="q" name="q" type="search" placeholder="Street, business or topic" autocomplete="off">', self.t)
+        self.assertIn(f'<input id="q" name="q" type="search" placeholder="{PF.SEARCH_HINT}" autocomplete="off">', self.t)
         self.assertNotRegex(self.t, r"<label[^>]*\bhidden")
         self.assertIn(PF.SEARCH_LABEL, " ".join("".join(self.p.main_text).split()))
         self.assertTrue((self.out / "search/index.html").exists())
