@@ -503,19 +503,25 @@ if (want(21)) {
     check(21, new URL(p.url()).pathname === "/map/", `/ then #map -> ${new URL(p.url()).pathname}`);
     await p.close();
   }
-  for (const w of [320, 360, 390]) {
+  for (const w of [320, 340, 360, 390]) {
     const c2 = await context({ viewport: { width: w, height: 740 }, hasTouch: true, isMobile: true });
     const p = await page(c2, `${BASE}/`);
     const named = await p.getByRole("searchbox", { name: "Search 15068" }).count();
     const m = await p.evaluate(() => {
       const h = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().height));
+      // the hint's width in its own font against the room inside the field
+      const q = document.querySelector("#q"), ph = getComputedStyle(q, "::placeholder"), cs = getComputedStyle(q);
+      const ctx2d = document.createElement("canvas").getContext("2d");
+      ctx2d.font = `${ph.fontWeight} ${ph.fontSize} ${ph.fontFamily}`;
       return { tel: h('a[href^="tel:"]'), small: h(".byline a"), errands: h(".errand"), field: h("#q, form button, .go"), sw: document.documentElement.scrollWidth, iw: innerWidth,
-        errandsBottom: Math.round(document.querySelector(".errands").getBoundingClientRect().bottom) };
+        errandsBottom: Math.round(document.querySelector(".errands").getBoundingClientRect().bottom),
+        hint: Math.ceil(ctx2d.measureText(q.placeholder).width), room: Math.floor(q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
     });
     check(21, named === 1, `door at ${w}: the search box is named "Search 15068" (${named})`);
     check(21, [...m.tel, ...m.small, ...m.errands, ...m.field].every((x) => x >= 44), `door at ${w}: tap targets tel ${m.tel} small ${m.small} errands ${m.errands} field ${m.field}`);
     check(21, m.sw <= m.iw, `door at ${w}: scrollWidth ${m.sw} <= ${m.iw}`);
     check(21, m.errandsBottom <= 740, `door at ${w}: the three errands end at ${m.errandsBottom} <= 740`);
+    if (w >= 340) check(21, m.hint <= m.room, `door at ${w}: the search hint fits the field (${m.hint} <= ${m.room} px)`);
     await c2.close();
   }
   await ctx.close();
