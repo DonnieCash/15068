@@ -555,26 +555,28 @@ const wait = (p, ms) => p.waitForTimeout(ms);
   }
   /* 9. a link that fits a layer on a small phone (the crash map, linked from the crime pages): no point lands under the
      search panel, which is taller now that it shows the title and the hint */
-  for (const [w, h] of [[320, 568], [360, 640], [375, 667]]) {
+  for (const [w, h, layer] of [[320, 568, "crashes"], [360, 640, "crashes"], [375, 667, "crashes"],
+    [320, 568, "incidents"], [360, 640, "incidents"], [390, 664, "incidents"]]) {
     const ctx = await context(w, h);
-    const p = await open(ctx, "/map/?layer=crashes");
+    const p = await open(ctx, "/map/?layer=" + layer);
     await settled(p);
-    out["crashFit" + w] = await p.evaluate(async () => {
+    out[(layer === "crashes" ? "crashFit" : "incFit") + w] = await p.evaluate(async (layer) => {
       const c = document.querySelector("#map-canvas").getBoundingClientRect(), v = NKdebug.view();
       const meta = await (await fetch(NKS.url("data/meta.json"))).json();
-      const pts = (await (await fetch(NKS.url("data/safety.json"))).json()).crashes.points.filter((q) => q.lat != null);
+      const s = await (await fetch(NKS.url("data/safety.json"))).json();
+      const pts = (layer === "crashes" ? s.crashes.points : s.incidents).filter((q) => q.lat != null);
       const panel = document.querySelector("#search-panel").getBoundingClientRect();
-      const under = pts.filter((q) => {
-        const x = ((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2 + c.left;
-        const y = (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2 + c.top;
-        return x + 5 >= panel.left && x - 5 <= panel.right && y + 5 >= panel.top && y - 5 <= panel.bottom;
-      }).length;
+      const kEl = document.querySelector("#inc-legend"), key = kEl && !kEl.hidden ? kEl.getBoundingClientRect() : null;
+      const at = (q) => [((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2 + c.left,
+        (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2 + c.top];
+      const inside = (r) => (q) => { const [x, y] = at(q); return x + 5 >= r.left && x - 5 <= r.right && y + 5 >= r.top && y - 5 <= r.bottom; };
+      const under = pts.filter(inside(panel)).length, underKey = key ? pts.filter(inside(key)).length : -1;
       const onScreen = pts.filter((q) => {
         const x = ((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2, y = (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2;
         return x >= 0 && x <= c.width && y >= 0 && y <= c.height;
       }).length;
-      return { n: pts.length, under, onScreen, panelBottom: panel.bottom - c.top, hint: document.querySelector("#map-hint").textContent };
-    });
+      return { n: pts.length, under, underKey, onScreen, panelBottom: panel.bottom - c.top, hint: document.querySelector("#map-hint").textContent };
+    }, layer);
     await ctx.close();
   }
   if (process.env.NK_THREE) for (const [w, h] of [[1280, 800], [390, 844]]) {
@@ -711,9 +713,12 @@ class MapBrowser(unittest.TestCase):
         for k in ("keyZoom375x548", "keyZoom320x568", "keyZoom667x375"):
             f = self.r[k]
             with self.subTest(screen=k):
-                self.assertTrue(f["key"] and f["zoom"], f)
+                self.assertTrue(f["zoom"], f)
                 self.assertFalse(f["meet"], f)
-        self.assertTrue(self.r["keyZoom375x548"]["card"], "a place card is open")
+        for k in ("keyZoom375x548", "keyZoom320x568"):  # a card covers the bottom strip, so the key steps aside
+            self.assertTrue(self.r[k]["card"], f"a place card is open: {k}")
+            self.assertFalse(self.r[k]["key"], f"the key is out of the card's way: {k}")
+        self.assertTrue(self.r["keyZoom667x375"]["key"], "with nothing open the key shows")
 
     def test_hint_and_overlays_on_a_phone(self):
         self.assertFalse(self.r["first1280"]["hint"], "the hint is for a phone")
@@ -729,10 +734,23 @@ class MapBrowser(unittest.TestCase):
         for w in (320, 360, 375):
             f = self.r[f"crashFit{w}"]
             self.assertGreater(f["n"], 100, w)
+            self.assertEqual(f["underKey"], 0, f"crash points under the key at {w}")
             self.assertEqual(f["onScreen"], f["n"], f"every crash is in the fitted view at {w}")
             self.assertGreater(f["panelBottom"], 100, f"the panel shows its title and hint at {w}")
             self.assertEqual(f["under"], 0, f"crash points under the search panel at {w}")
             self.assertEqual(f["hint"], "Tap a marker for details.", "with crashes on, a tap picks a marker, not a place")
+
+    def test_a_fitted_layer_is_never_under_its_own_key(self):
+        """The incident map (linked from the blotter) on small phones: every incident on screen, none under the search
+        panel, none under the key that explains them (it sits in the strip the fit keeps free, which grows with it)."""
+        for w in (320, 360, 390):
+            f = self.r[f"incFit{w}"]
+            with self.subTest(width=w):
+                self.assertGreater(f["n"], 30)
+                self.assertEqual(f["onScreen"], f["n"])
+                self.assertEqual(f["under"], 0, "under the search panel")
+                self.assertGreaterEqual(f["underKey"], 0, "the key is shown")
+                self.assertEqual(f["underKey"], 0, "under the key")
 
     def test_no_console_errors(self):
         self.assertEqual(self.r["errors"], [])

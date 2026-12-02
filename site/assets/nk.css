@@ -1443,9 +1443,11 @@ a.res-go { color: var(--ink); text-decoration: none; }
   .explorer[data-hint-off] .map-hint { display: none; }
   .explorer:has(.card:not([hidden])) .map-hint { display: none; }
   .explorer:has(.card[data-sheet="full"]:not([hidden])) :is(.zoom, .scale) { display: none; }
-  /* the key under the search panel on the left: the zoom buttons are on the right and rise with the card, and on a short
-     or turned phone they reached a key on the right */
-  .explorer .map-legend { top: 122px; left: 8px; bottom: auto; right: auto; padding: 6px 8px; font-size: 12px; }
+  /* the key sits bottom left, just above the credit line: inside the strip a fitted layer keeps free (60-map.js, inset),
+     so it never covers the markers it explains, and away from the zoom buttons on the right, which rise with the card.
+     A card covers that strip, so the key steps aside while one is open (its own rule: older browsers drop a :has() list) */
+  .explorer .map-legend { top: auto; bottom: 53px; left: 8px; right: auto; padding: 6px 8px; font-size: 12px; }
+  .explorer:has(.card:not([hidden])) .map-legend { display: none; }
   .map-legend small { display: none; }
   .explorer .card {
     left: 0; right: 0; bottom: 0; width: auto; max-height: 70%; padding: 22px 16px 14px; border-left: 0; border-right: 0; border-bottom: 0;
