@@ -833,6 +833,9 @@
       if ($$(".cal-row", list).length >= 3) break;
       if (li.dataset.date >= t && !$$(".cal-row", list).some((r) => r.dataset.id === li.dataset.id)) list.appendChild(document.importNode(li, true));
     }
+    /* the line that explains "(expected)" shows exactly while an expected row is on screen */
+    const note = $("#cal-note");
+    if (note) note.hidden = !list.querySelector(".exp");
     S.relabel(list);
   }
 

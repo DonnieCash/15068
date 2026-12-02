@@ -64,7 +64,7 @@ class SearchJSON(unittest.TestCase):
 
     def test_pages_are_the_indexable_routes(self):
         from nkpages import routes as NR
-        want = sorted(r.path.lstrip("/") for r in NR.ROUTES if r.index == "I" and r.page != "front-door")  # "/" only forwards
+        want = sorted(r.path.lstrip("/") for r in NR.ROUTES if r.index == "I" and r.page != "front-door")  # "/" is a doorway, not content
         self.assertEqual(sorted(p["u"] for p in self.s["pages"]), want)
         lp = next(p for p in self.s["pages"] if p["u"] == "lost-pets/")
         self.assertEqual(lp["t"], "Lost or found a pet")

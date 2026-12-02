@@ -388,6 +388,24 @@ def home_crime_headline(rows):
     return "Violent crime " + join_and(parts)
 
 
+def fbi_through(D):
+    """The line under a heading that covers all three departments: 'What each police department reported to the FBI,
+    through 2024'. When one department's latest report is older than the others', each gets its own year
+    ('... to the FBI: New Kensington and Lower Burrell through 2025, Arnold through 2024'), so the line never
+    names a year a department did not report. '' when no department has figures."""
+    by = {}
+    for t in CORE_TOWNS:
+        a, _ = latest_pair(agency(D, t))
+        if a is not None:
+            by.setdefault(a["year"], []).append(t)
+    if not by:
+        return ""
+    lead = "What each police department reported to the FBI"
+    if len(by) == 1:
+        return f"{lead}, through {next(iter(by))}"
+    return f"{lead}: " + ", ".join(f"{join_and(ts)} through {y}" for y, ts in sorted(by.items(), reverse=True))
+
+
 # --------------------------------------------------------------------------- chart findings (hub)
 
 
