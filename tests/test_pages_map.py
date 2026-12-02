@@ -185,6 +185,15 @@ class MapPages(unittest.TestCase):
         data = json.loads(re.search(r'<script type="application/json" id="map-data">(.*?)</script>', self.map).group(1))
         self.assertEqual(data["police"]["Arnold"]["ph"], "724-339-9663")
 
+    def test_title_and_hint_lead_the_search_panel(self):
+        panel = re.search(r'<div class="panel search-panel" id="search-panel">(.*?)<div class="results"', self.map, re.S).group(1)
+        self.assertIn('<h1 id="map-h">Map of ZIP 15068</h1>', panel)
+        # hidden in the HTML: the script shows it once there is a map to tap (no script, no map, no hint)
+        self.assertIn('<p class="map-hint" id="map-hint" data-markers="Tap a marker for details." hidden>'
+                      'Tap a place for details.</p>', panel)
+        self.assertLess(panel.index('id="map-h"'), panel.index('id="q"'))
+        self.assertLess(panel.index('id="q"'), panel.index('id="map-hint"'))
+
     def test_noscript_fallback(self):
         ns = re.search(r"<noscript>(.*?)</noscript>", self.map, re.S).group(1)
         self.assertIn("../poster/15068-roads.svg", ns)
@@ -215,6 +224,50 @@ class MapPages(unittest.TestCase):
         ns = re.sub(r"<[^>]+>", "", re.search(r"<noscript>(.*?)</noscript>", self.search, re.S).group(1))
         self.assertEqual(ns, "Search needs JavaScript. Try Phone numbers, Lost pets, or Places and streets A to Z.")
         self.assertIn('name="robots" content="noindex"', self.search)
+
+
+class MapFirstView(unittest.TestCase):
+    """/map/ opens on all three towns: TOWNS_BOX in 60-map.js holds the outlines of Arnold, New Kensington and Lower
+    Burrell in site/data/base.json, and is not much bigger (every extra metre shrinks the towns on a phone)."""
+
+    @classmethod
+    def setUpClass(cls):
+        js = (ROOT / "site/assets/js/60-map.js").read_text(encoding="utf-8")
+        m = re.search(r"const TOWNS_BOX = \[(-?\d+), (-?\d+), (-?\d+), (-?\d+)\];", js)
+        assert m, "TOWNS_BOX is not in 60-map.js"
+        cls.box = [int(v) for v in m.groups()]
+        base = json.loads((ROOT / "site/data/base.json").read_text(encoding="utf-8"))
+        q = json.loads((ROOT / "site/data/meta.json").read_text(encoding="utf-8"))["q"]
+        cls.towns = {}
+        for t in base["towns"]:
+            if not t["core"]:
+                continue
+            xs, ys = [], []
+            for ring in t["r"]:  # delta-encoded, as nkmap.js dec() reads them
+                x = y = 0
+                for i in range(0, len(ring), 2):
+                    x += ring[i]
+                    y += ring[i + 1]
+                    xs.append(x / q)
+                    ys.append(y / q)
+            cls.towns[t["n"]] = (min(xs), min(ys), max(xs), max(ys))
+
+    def test_the_three_core_towns(self):
+        self.assertEqual(set(self.towns), {"Arnold", "New Kensington", "Lower Burrell"})
+
+    def test_box_holds_every_outline(self):
+        b = self.box
+        for n, (x0, y0, x1, y1) in self.towns.items():
+            self.assertTrue(b[0] <= x0 and b[1] <= y0 and b[2] >= x1 and b[3] >= y1, (n, b, (x0, y0, x1, y1)))
+
+    def test_box_is_snug(self):
+        x0 = min(t[0] for t in self.towns.values())
+        y0 = min(t[1] for t in self.towns.values())
+        x1 = max(t[2] for t in self.towns.values())
+        y1 = max(t[3] for t in self.towns.values())
+        w, h, b = x1 - x0, y1 - y0, self.box
+        self.assertLessEqual(max(x0 - b[0], b[2] - x1), 0.08 * w, "wider than 8% beyond the towns")
+        self.assertLessEqual(max(y0 - b[1], b[3] - y1), 0.08 * h, "taller than 8% beyond the towns")
 
 
 NODE_MATCH = r"""
@@ -438,6 +491,97 @@ const wait = (p, ms) => p.waitForTimeout(ms);
     out["towns" + w] = await p.evaluate(() => NKdebug.towns);
     await ctx.close();
   }
+  /* 8. the first view of a bare /map/: all three town names inside the canvas (real text widths: NKdebug.towns also lists
+     names drawn off screen), the title and the hint on a phone, the hint gone after a touch, and nothing under the panel */
+  const settled = (p) => p.waitForFunction(() => window.NKdebug && NKdebug.settled, null, { timeout: 15000 }).then(() => wait(p, 300));
+  for (const [w, h] of [[390, 844], [360, 740], [1280, 800], [375, 548], [320, 568], [1024, 690], [1000, 560],
+    [667, 375], [568, 320], [740, 360], [844, 390]]) {
+    const ctx = await context(w, h);
+    const p = await open(ctx, "/map/");
+    await settled(p);
+    const rect = (s) => p.evaluate((s) => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === "none") return null;
+      const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }, s);
+    const r = out["first" + w] = await p.evaluate(async () => {
+      const base = await (await fetch(NKS.url("data/base.json"))).json();
+      const v = NKdebug.view(), c = document.querySelector("#map-canvas").getBoundingClientRect();
+      const g = document.createElement("canvas").getContext("2d");
+      g.font = `800 ${c.width < 700 ? 14 : v.s < 0.3 ? 20 : 14}px ${getComputedStyle(document.documentElement).getPropertyValue("--f-display")}`;
+      const seen = (s) => { const e = document.querySelector(s); if (!e) return false; const b = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        return cs.display !== "none" && cs.clipPath === "none" && b.width > 1 && b.height > 1; };
+      /* the share of each town's outline points that lie under the search panel */
+      const q = (await (await fetch(NKS.url("data/meta.json"))).json()).q, sp = document.querySelector("#search-panel").getBoundingClientRect();
+      const under = {};
+      for (const t of base.towns.filter((t) => t.core)) {
+        let n = 0, k = 0;
+        for (const ring of t.r) {
+          let x = 0, y = 0;
+          for (let i = 0; i < ring.length; i += 2) {
+            x += ring[i]; y += ring[i + 1];
+            const sx = (x / q - v.x) * v.s + c.width / 2 + c.left, sy = (y / q - v.y) * v.s + c.height / 2 + c.top;
+            n++; if (sx >= sp.left && sx <= sp.right && sy >= sp.top && sy <= sp.bottom) k++;
+          }
+        }
+        under[t.n] = +(k / n).toFixed(3);
+      }
+      return { drawn: NKdebug.towns, view: v, h1: seen("#map-h"), hint: seen("#map-hint"), under,
+        towns: base.labels.filter((l) => l.k === "town" && ["Arnold", "New Kensington", "Lower Burrell"].includes(l.n)).map((l) => {
+          const tw = g.measureText(l.n.toUpperCase()).width, x = (l.x - v.x) * v.s + c.width / 2, y = (l.y - v.y) * v.s + c.height / 2;
+          const X = x + c.left, Y = y + c.top;
+          const off = (r) => !r || X + tw / 2 < r.left || X - tw / 2 > r.right || Y + 8 < r.top || Y - 8 > r.bottom;
+          const box = (s) => { const e = document.querySelector(s); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
+          return { n: l.n, inside: x - tw / 2 >= 0 && x + tw / 2 <= c.width && y >= 0 && y <= c.height,
+            clear: off(sp), clearOfControls: off(box(".zoom")) && off(box("#inc-legend")) && off(box(".layers")) };
+        }) };
+    });
+    if (w < 700 && h > 700) {
+      r.panel = await rect("#search-panel"); r.legend = await rect("#inc-legend");
+      await p.touchscreen.tap(w / 2, 560); await wait(p, 300);
+      r.hintAfterTouch = await p.evaluate(() => { const e = document.querySelector("#map-hint"); return e ? getComputedStyle(e).display : "missing"; });
+      await p.click("#layers-btn"); await wait(p, 300);
+      r.panelAfter = await rect("#search-panel"); r.pop = await rect("#layers-pop");
+    }
+    await ctx.close();
+  }
+  /* 8b. the key and the zoom buttons on a short phone with a card open, and on a phone turned sideways */
+  for (const [w, h, url] of [[375, 548, JSON.parse(placePaths)[0]], [320, 568, JSON.parse(placePaths)[0]], [667, 375, "/map/"]]) {
+    const ctx = await context(w, h);
+    const p = await open(ctx, url);
+    await settled(p);
+    out[`keyZoom${w}x${h}`] = await p.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); if (!e || e.hidden || getComputedStyle(e).display === "none") return null;
+        const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+      const k = r("#inc-legend"), z = r(".zoom"), card = r("#card");
+      const meet = !!(k && z && k.left < z.right && k.right > z.left && k.top < z.bottom && k.bottom > z.top);
+      return { key: !!k, zoom: !!z, card: !!card, meet };
+    });
+    await ctx.close();
+  }
+  /* 9. a link that fits a layer on a small phone (the crash map, linked from the crime pages): no point lands under the
+     search panel, which is taller now that it shows the title and the hint */
+  for (const [w, h, layer] of [[320, 568, "crashes"], [360, 640, "crashes"], [375, 667, "crashes"],
+    [320, 568, "incidents"], [360, 640, "incidents"], [390, 664, "incidents"]]) {
+    const ctx = await context(w, h);
+    const p = await open(ctx, "/map/?layer=" + layer);
+    await settled(p);
+    out[(layer === "crashes" ? "crashFit" : "incFit") + w] = await p.evaluate(async (layer) => {
+      const c = document.querySelector("#map-canvas").getBoundingClientRect(), v = NKdebug.view();
+      const meta = await (await fetch(NKS.url("data/meta.json"))).json();
+      const s = await (await fetch(NKS.url("data/safety.json"))).json();
+      const pts = (layer === "crashes" ? s.crashes.points : s.incidents).filter((q) => q.lat != null);
+      const panel = document.querySelector("#search-panel").getBoundingClientRect();
+      const kEl = document.querySelector("#inc-legend"), key = kEl && !kEl.hidden ? kEl.getBoundingClientRect() : null;
+      const at = (q) => [((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2 + c.left,
+        (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2 + c.top];
+      const inside = (r) => (q) => { const [x, y] = at(q); return x + 5 >= r.left && x - 5 <= r.right && y + 5 >= r.top && y - 5 <= r.bottom; };
+      const under = pts.filter(inside(panel)).length, underKey = key ? pts.filter(inside(key)).length : -1;
+      const onScreen = pts.filter((q) => {
+        const x = ((q.lon - meta.origin[0]) * meta.kx - v.x) * v.s + c.width / 2, y = (-(q.lat - meta.origin[1]) * meta.ky - v.y) * v.s + c.height / 2;
+        return x >= 0 && x <= c.width && y >= 0 && y <= c.height;
+      }).length;
+      return { n: pts.length, under, underKey, onScreen, panelBottom: panel.bottom - c.top, hint: document.querySelector("#map-hint").textContent };
+    }, layer);
+    await ctx.close();
+  }
   if (process.env.NK_THREE) for (const [w, h] of [[1280, 800], [390, 844]]) {
     const ctx = await context(w, h);
     const p = await open(ctx, "/map/3d/");
@@ -550,6 +694,75 @@ class MapBrowser(unittest.TestCase):
             self.assertEqual(sorted(t["names"]), ["Arnold", "Lower Burrell", "New Kensington"], w)
             self.assertFalse(t["overlap"], w)
             self.assertTrue(t["inside"], w)
+
+    # the screens the three towns fit whole, and the short ones (a phone held sideways, a low window), where the first
+    # view zooms in on the band the names sit on instead
+    WHOLE = (390, 360, 1280, 375, 320, 1024, 1000)
+    SHORT = (667, 568, 740, 844)
+
+    def test_first_view_holds_the_three_towns(self):
+        for w in self.WHOLE + self.SHORT:
+            f = self.r[f"first{w}"]
+            with self.subTest(width=w):
+                self.assertEqual(sorted(f["drawn"]), ["Arnold", "Lower Burrell", "New Kensington"])
+                self.assertTrue(all(t["inside"] for t in f["towns"]), f["towns"])
+                self.assertTrue(f["h1"], "the title is on screen")
+
+    def test_first_view_keeps_the_towns_clear_of_the_search_panel(self):
+        """Short screens too (a phone browser never gives the page its full height; a tablet turned sideways; a small
+        window): no town name under the panel, and where the towns fit whole, no more than a sliver of an outline."""
+        for w in self.WHOLE + self.SHORT:
+            f = self.r[f"first{w}"]
+            with self.subTest(width=w):
+                self.assertTrue(all(t["clear"] for t in f["towns"]), f["towns"])
+                if w in self.SHORT:
+                    self.assertTrue(all(t["clearOfControls"] for t in f["towns"]), f["towns"])  # zoom, key, Layers
+                    continue
+                for n, share in f["under"].items():
+                    self.assertLessEqual(share, 0.01, f"{n}: {share:.1%} of its outline under the panel")
+
+    def test_the_key_and_the_zoom_buttons_never_meet(self):
+        for k in ("keyZoom375x548", "keyZoom320x568", "keyZoom667x375"):
+            f = self.r[k]
+            with self.subTest(screen=k):
+                self.assertTrue(f["zoom"], f)
+                self.assertFalse(f["meet"], f)
+        for k in ("keyZoom375x548", "keyZoom320x568"):  # a card covers the bottom strip, so the key steps aside
+            self.assertTrue(self.r[k]["card"], f"a place card is open: {k}")
+            self.assertFalse(self.r[k]["key"], f"the key is out of the card's way: {k}")
+        self.assertTrue(self.r["keyZoom667x375"]["key"], "with nothing open the key shows")
+
+    def test_hint_and_overlays_on_a_phone(self):
+        self.assertFalse(self.r["first1280"]["hint"], "the hint is for a phone")
+        for w in (390, 360):
+            f = self.r[f"first{w}"]
+            self.assertTrue(f["hint"], w)
+            self.assertEqual(f["hintAfterTouch"], "none", w)
+            self.assertGreaterEqual(f["legend"]["top"], f["panel"]["bottom"], f"pet key under the panel at {w}")
+            self.assertGreaterEqual(f["pop"]["top"], f["panelAfter"]["bottom"], f"Layers list under the panel at {w}")
+
+    def test_a_fitted_layer_stays_clear_of_the_search_panel(self):
+        """The crash map on a small phone: every mapped crash is on screen and none is under the search panel."""
+        for w in (320, 360, 375):
+            f = self.r[f"crashFit{w}"]
+            self.assertGreater(f["n"], 100, w)
+            self.assertEqual(f["underKey"], 0, f"crash points under the key at {w}")
+            self.assertEqual(f["onScreen"], f["n"], f"every crash is in the fitted view at {w}")
+            self.assertGreater(f["panelBottom"], 100, f"the panel shows its title and hint at {w}")
+            self.assertEqual(f["under"], 0, f"crash points under the search panel at {w}")
+            self.assertEqual(f["hint"], "Tap a marker for details.", "with crashes on, a tap picks a marker, not a place")
+
+    def test_a_fitted_layer_is_never_under_its_own_key(self):
+        """The incident map (linked from the blotter) on small phones: every incident on screen, none under the search
+        panel, none under the key that explains them (it sits in the strip the fit keeps free, which grows with it)."""
+        for w in (320, 360, 390):
+            f = self.r[f"incFit{w}"]
+            with self.subTest(width=w):
+                self.assertGreater(f["n"], 30)
+                self.assertEqual(f["onScreen"], f["n"])
+                self.assertEqual(f["under"], 0, "under the search panel")
+                self.assertGreaterEqual(f["underKey"], 0, "the key is shown")
+                self.assertEqual(f["underKey"], 0, "under the key")
 
     def test_no_console_errors(self):
         self.assertEqual(self.r["errors"], [])

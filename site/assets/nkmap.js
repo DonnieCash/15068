@@ -230,7 +230,8 @@
       this.c.width = Math.max(1, Math.round(r.width * this.dpr));
       this.c.height = Math.max(1, Math.round(r.height * this.dpr));
       this.w = r.width; this.h = r.height;
-      if (!this.fitted && this.w > 0) { this.fitted = true; this.fitView(); }
+      /* opts.firstInset(map) -> {top, bottom, left, right}: the first view keeps clear of the page's panels too */
+      if (!this.fitted && this.w > 0) { this.fitted = true; this.fitView(null, this.opts.firstInset ? this.opts.firstInset(this) : {}); }
       else this.clampView();
       this.dirty = true;
     }

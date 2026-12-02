@@ -10,6 +10,9 @@
   const { $, $$, esc, fmt } = S;
   const isPhone = () => matchMedia("(max-width: 719px)").matches;
   const DOWNTOWN = [-3350, -40];
+  /* the first view of /map/: the outlines of Arnold, New Kensington and Lower Burrell (site/data/base.json, core towns) plus about 3%.
+     tests/test_pages_map.py checks that it still holds all three */
+  const TOWNS_BOX = [-4500, -5950, 4900, 3300];
   const TOWN_NAME = { Allegheny: "Allegheny Township" };
   const townName = (t) => TOWN_NAME[t] || t;
   const plural = (n, one, many) => (n === 1 ? one : many || one + "s");
@@ -67,6 +70,8 @@
     if (!NK || !ex || !canvas || !card) return;
     const cap = loading && loading.querySelector("figcaption");
     const Q = S.qs();
+    const hintEl = $("#map-hint"), hintText = hintEl ? hintEl.textContent : "";
+    const hintOff = () => { ex.setAttribute("data-hint-off", ""); if (hintEl) hintEl.hidden = true; };
     let meta, W, places, streets;
     try {
       [meta, W, places, streets] = await Promise.all([NK.getJSON("meta.json"), NK.loadWorld({ keepLines: true }),
@@ -74,14 +79,26 @@
     } catch (e) {
       console.warn(e);
       if (cap) cap.textContent = "The map data didn't load just now. Check your connection and reload the page.";
+      hintOff(); // no map to tap
       return;
     }
     places.forEach((p, i) => { p.id = i; });
     const police = (readJSON("#map-data") || {}).police || {};
+    /* what a fitted view must stay clear of. On a phone the top is the search panel with its title and the hint line
+       (it ends 115 px down: 60-map.css; tests/test_pages_map.py checks that nothing fitted lands under it) and the bottom
+       160 px are kept for the card and the key, more when the key is taller. The first view opens with no card and no
+       layer key yet, so there the bottom keeps only the credit line. On a wide screen the left 410 px are the panel; the
+       first view also keeps clear of it on a short one, where the panel takes the map's whole left side. */
+    const keyRoom = () => {
+      const k = $("#inc-legend");
+      return k && !k.hidden && k.offsetHeight ? ex.clientHeight - k.offsetTop + 4 : 0;
+    };
+    const insetFor = (w, first, h) => (isPhone() ? { top: 116, bottom: first ? 24 : Math.max(160, keyRoom()), left: 0, right: 0 }
+      : { top: 40, bottom: 30, left: w >= 900 || (first && h < 500) ? 410 : 0, right: 70 });
     /* a "Use my location" spot: while it is on screen the view never goes into ?at= (it would give the position away) */
     let located = null;
     const map = new NK.Map2D(canvas, W, {
-      initial: [-5200, -1700, -1400, 1700], scaleEl: $("#scale"), hold: true,
+      initial: TOWNS_BOX, firstInset: (m) => insetFor(m.w, true, m.h), scaleEl: $("#scale"), hold: true,
       onSelect: (p) => pick(p),
       onView: (v) => {
         if (located) {
@@ -93,6 +110,25 @@
       },
     });
     map.hold = true;
+    /* on a short screen (a phone held sideways, a low window) the three towns fitted whole are too small for their
+       names: Arnold's lands on New Kensington's and is left out. nkmap.js draws them 14 px on a map under 700 px wide and
+       20 px from there; all three show from 0.024 and 0.032 px per metre (measured). So the first view never opens
+       below that: it opens at that size on the band the three names sit on, in the part of the map the panel leaves
+       free, and the outer edges of the towns go past the screen. On a wide layout the zoom buttons and the key stand in
+       the lower right (the zoom's top is 146 px above the bottom: 60-map.css), so the names go above them */
+    (function namesFirst() {
+      const least = map.w < 700 ? 0.026 : 0.034;
+      const core = new Set((meta.towns || []).filter((t) => t.core).map((t) => t.n));
+      const names = (W.base.labels || []).filter((l) => l.k === "town" && core.has(l.n));
+      if (map.scale >= least || !names.length || !(map.w > 0)) return;
+      const xs = names.map((l) => l.x), ys = names.map((l) => l.y), ins = insetFor(map.w, true, map.h);
+      const mid = ins.top + (map.h - ins.top - ins.bottom) / 2;
+      const sx = ins.left + (map.w - ins.left - ins.right) / 2, sy = isPhone() ? mid : Math.max(ins.top + 24, Math.min(mid, (ins.top + map.h - 146) / 2));
+      const wx = (Math.min(...xs) + Math.max(...xs)) / 2, wy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      map.setView(wx - (sx - map.w / 2) / least, wy - (sy - map.h / 2) / least, least);
+    })();
+    /* the hint ("Tap a place for details") goes with the first touch, key, wheel turn or focus */
+    ["pointerdown", "keydown", "wheel", "focusin"].forEach((t) => ex.addEventListener(t, hintOff, { once: true, capture: true, passive: true }));
     map.setData(places, streets);
     NK.getTerrain(meta).then((T) => { map.terrain = T; map.dirty = true; }).catch((e) => console.warn(e));
     NK.loadBuildings(W).then((b) => { map.bld = b; map.dirty = true; }).catch((e) => console.warn(e));
@@ -110,6 +146,7 @@
         return { x: r.left + pin.x, y: r.top + pin.y };
       },
       view: () => map.view(),
+      get settled() { return settled; }, // the arrival view is in place (a test waits for this, not for a time)
     };
 
     /* ---------- where things go: on phone a selected point sits at 35% of the height, above the sheet ---------- */
@@ -121,7 +158,7 @@
       if (arriving) map.setView(x - offX() / s, y + offY() / s, s);
       else map.flyTo(x, y, s, { offsetX: offX(), offsetY: offY() });
     }
-    const inset = () => (isPhone() ? { top: 64, bottom: 160 } : { top: 40, bottom: 30, left: map.w >= 900 ? 410 : 0, right: 70 });
+    const inset = () => insetFor(map.w);
     function fitBox(b) { if (!(arriving && atSet)) map.fitView(b, inset(), 3); }
     function fitPoints(pts, pad = 250) {
       if (!pts.length) return;
@@ -190,6 +227,8 @@
       if (b) b.setAttribute("aria-pressed", String(on));
       map.hover = null; map.dirty = true;
       syncLegend();
+      /* with crashes or incidents on, a tap picks a marker and never a place */
+      if (hintEl) hintEl.textContent = L.crashes || L.incidents ? hintEl.dataset.markers || hintText : hintText;
       if (!on && map.sel && ((key === "pets" && map.sel.status) || (key === "crashes" && map.sel.yr != null) || (key === "incidents" && map.sel.k && map.sel.d))) closeCard();
       if (write) S.setQS({ layer: OVERLAYS.filter((k) => L[k]).join(",") || "none" });
     }
@@ -659,7 +698,10 @@
         else showMsg("That incident isn't in the current data.", `<p><a class="go" href="${esc(S.url("crime/blotter/"))}">The police blotter ›</a></p>`);
       }
     }
-    const release = () => { map.hold = false; map.dirty = true; if (loading) loading.hidden = true; };
+    const release = () => {
+      map.hold = false; map.dirty = true; if (loading) loading.hidden = true;
+      if (hintEl && !ex.hasAttribute("data-hint-off")) hintEl.hidden = false; // the map is there to tap now
+    };
     /* a choice made while the arrival still waits (a listing on a slow board) ends it: the map shows and moves at once */
     const takeOver = () => { acted = true; if (arriving) { arriving = false; release(); } };
     const done = arrive().catch((e) => console.warn(e));
