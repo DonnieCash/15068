@@ -359,15 +359,19 @@ def stats_table(D, town):
 
 
 def hub_card_line(D):
-    """The share card's one-line answer for /crime/, from sentences the site already prints: the front page's
-    headline, who reported the figures, and the small-numbers note when it applies. '' when there are no figures."""
+    """The share card's answer for /crime/: the front page's headline and who reported the figures, then the two
+    cautions the pages give with it: which cities are compared by monthly average (on the front page the rows under
+    the headline say so; a card has no rows), and the small-numbers note when it applies. A preview is cut short, so
+    the answer and its source come first.
+    '' (the card keeps the page's plain description) when there are no figures, or when a partial year makes the
+    headline say "rose" over a lower count: that sentence is only fair with its numbers beside it."""
     rows = S.home_crime_rows(D)
-    if not rows:
+    if not rows or not S.headline_stands_alone(D):
         return ""
-    line = S.home_crime_headline(rows) + ", according to each police department's reports to the FBI."
-    if any(S.small_numbers(D, t) for t in CORE_TOWNS):
-        line += " " + S.SMALL_NOTE
-    return line
+    parts = [S.home_crime_headline(rows) + ", according to each police department's reports to the FBI.",
+             S.monthly_note(S.partial_towns(D)),
+             S.SMALL_NOTE if any(S.small_numbers(D, t) for t in CORE_TOWNS) else ""]
+    return " ".join(p for p in parts if p)
 
 
 def crime_hub(D, R):
