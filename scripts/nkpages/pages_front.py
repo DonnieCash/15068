@@ -36,7 +36,9 @@ LINK_MAP = "Open the live map"
 LINK_MAP_NOTE = "A 3D map of New Kensington and Arnold."
 LINK_GUIDE = "The whole guide: this week, news, calendar, history"
 SEARCH_LABEL = "Search 15068"
-SEARCH_HINT = "Street, business or topic"
+# the hint fits the field from 340 px up (148 px of text at 15 px in a 154 px field; tests/ui_check.mjs, check 21):
+# "place" covers a business, a park or a school alike
+SEARCH_HINT = "Street, place or topic"
 
 # The query names the live map reads on the live site: tier, time and at in site/live/hub/hub.js, demo in
 # hub/pulse/pulse.js (its other names work on localhost only). tests/test_pages_front.py checks each is still read
@@ -77,6 +79,8 @@ STYLE = (
     ".row{display:flex;gap:8px}"
     "input{flex:1;min-width:0;font:inherit;min-height:48px;padding:0 12px;"
     "border:2px solid #14161a;border-radius:10px;background:transparent;color:inherit}"
+    # typed text stays 17 px (an iPhone zooms into a field under 16 px); only the hint is smaller, so it fits
+    "input::placeholder{font-size:15px}"
     "button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border-radius:10px;border:0;background:#14161a;color:#fff}"
     ".go{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;background:#ff6a2b;"
     "color:#111318;font-weight:700;text-decoration:none}"
