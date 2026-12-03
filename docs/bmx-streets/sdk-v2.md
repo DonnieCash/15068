@@ -94,3 +94,12 @@ Map-making steps:
 2. **On the PC:** search the installed game for the strings `SpawnPoint` and `DrawZoneBehaviour`.
 3. **Published map:** open one mod.io map zip with UnityPy and read its object names and bounds. Its download host
    `g-2835.modapi.io` is still blocked here.
+
+## Try it
+
+[`unity/NK15068MapSetup.cs`](unity/NK15068MapSetup.cs) goes in the SDK at `Assets/Editor/`, with the exported
+`nk15068.obj` and `.mtl` in `Assets/NK15068/`. Its menu **NK15068 › 1. Set up New Kensington map** imports the mesh
+at scale 1 with colliders, removes the broken sample, adds the SDK's lighting and a `SpawnPoint` dropped onto
+5th Avenue facing along the street, and sets the bundle name. **NK15068 › 2. Build map and copy to BMX Streets**
+runs the SDK's build and copies `testmap` to `Documents\BMX Streets\Maps`. It compiles against stand-ins for the
+Unity API but has not been run in Unity yet.
