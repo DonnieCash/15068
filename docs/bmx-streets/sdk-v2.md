@@ -103,4 +103,6 @@ mesh at scale 1 with colliders and moves it so the middle of 5th Avenue is at 0,
 `SpawnPoint` if this SDK's prefab is. In this SDK it also adds the lighting prefab and sets the bundle name
 `nk15068`. **NK15068 › 2. Build map and copy to BMX Streets** (this SDK only) builds the bundle and writes
 `Documents\BMX Streets\Maps\NK15068\` in the published layout. With the MashBox SDK, use its own exporter
-instead. The script compiles against stand-ins for the Unity API but has not been run in Unity yet.
+instead. [`unity/build-nk15068.bat`](unity/build-nk15068.bat) does both without opening the editor: it copies the files
+into the SDK (default `C:\BMX\SDK-MapCreateV2`) and runs Unity 2022.3.0f1 in batch mode with
+`-executeMethod NK15068MapSetup.BatchSetupAndBuild`, logging to `nk15068-build.log`. The script compiles against stand-ins for the Unity API but has not been run in Unity yet.
