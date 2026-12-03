@@ -39,8 +39,15 @@ public static class NK15068MapSetup
         return null;
     }
 
+    // One command, no clicks: Unity.exe -batchmode -quit -projectPath <SDK> -executeMethod NK15068MapSetup.BatchSetupAndBuild
+    public static void BatchSetupAndBuild()
+    {
+        SetUp();
+        BuildAndCopy();
+    }
+
     [MenuItem("NK15068/1. Set up New Kensington map")]
-    static void SetUp()
+    public static void SetUp()
     {
         var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
         if (importer == null)
@@ -57,7 +64,7 @@ public static class NK15068MapSetup
         importer.importLights = false;
         importer.SaveAndReimport();
 
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         bool community = File.Exists(CommunityScenePath);
         var scene = community
             ? EditorSceneManager.OpenScene(CommunityScenePath, OpenSceneMode.Single)
@@ -189,7 +196,7 @@ public static class NK15068MapSetup
     }
 
     [MenuItem("NK15068/2. Build map and copy to BMX Streets")]
-    static void BuildAndCopy()
+    public static void BuildAndCopy()
     {
         EditorSceneManager.SaveOpenScenes();
         var sceneImporter = AssetImporter.GetAtPath(CommunityScenePath);
@@ -235,7 +242,8 @@ public static class NK15068MapSetup
         string dest = Path.Combine(maps, "NK15068");
         if (Directory.Exists(dest))
         {
-            if (!EditorUtility.DisplayDialog("NK15068", dest + " already exists. Replace it?", "Replace", "Cancel")) return;
+            if (!Application.isBatchMode &&
+                !EditorUtility.DisplayDialog("NK15068", dest + " already exists. Replace it?", "Replace", "Cancel")) return;
             Directory.Delete(dest, true);
         }
         Directory.CreateDirectory(dest);
