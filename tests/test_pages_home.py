@@ -20,6 +20,7 @@ from nkpages import calendar as C  # noqa: E402
 from nkpages import data as ND  # noqa: E402
 from nkpages import fmt  # noqa: E402
 from nkpages import pages_home as H  # noqa: E402
+from nkpages import routes as NR  # noqa: E402
 
 TODAY = dt.date(2026, 9, 23)
 
@@ -176,6 +177,57 @@ class HomePages(unittest.TestCase):
         self.assertIn("Arnold City Council (expected)", text[2])
         self.assertIn("As of Wednesday, Sept. 23", flat(m))
         self.assertIn('href="../calendar/#fridays-on-fifth"', rows[0])  # the front page is one level down: /front/
+
+    def test_expected_dates_are_explained_on_the_front_page(self):
+        week = re.search(r'<section class="week".*?</section>', self.home, re.S).group(0)
+        rows = re.findall(r'<li class="cal-row".*?</li>', outside_template(week), re.S)
+        self.assertTrue(any("(expected)" in r for r in rows), "the fixture shows a council row")
+        self.assertIn(f'<p class="cal-note" id="cal-note">{H.EXPECTED_NOTE}</p>', week)  # shown: not hidden
+        self.assertIn("follow a regular schedule", H.EXPECTED_NOTE)
+        # between the list and its template, so it reads right after the rows
+        self.assertLess(week.index("</ol>"), week.index('id="cal-note"'))
+        self.assertLess(week.index('id="cal-note"'), week.index("<template"))
+
+    def test_the_expected_note_follows_the_rows(self):
+        """The note is in the page whenever an expected row could show (the browser drops rows that have passed and
+        tops the list up from the template), hidden while none of the three shown rows is one, and absent when no
+        row in the page is expected."""
+        D = load_D()
+        R = next(r for r in NR.resolve(D) if r.path == "/front/")
+        real = C.occurrences(D, D["today"])
+        note = re.compile(r'<p class="cal-note" id="cal-note"( hidden)?>')
+        visible = lambda html_: re.sub(r"<template\b.*?</template>", "", html_, flags=re.S)
+
+        def explicit(day, n):  # a made-up announced date, in the shape occurrences() gives
+            return {"date": f"2026-09-{day:02d}", "time": "7 p.m.", "title": f"Test event {n}", "where": "Somewhere",
+                    "text": "", "source": "https://example.org/", "kind": "explicit", "id": f"test-event-{n}", "label": ""}
+
+        # 1. as built: a council row is among the first three, so the note shows
+        shown = H._week(D, R, real)
+        self.assertEqual(note.search(shown).group(1), None)
+        self.assertIn("(expected)", visible(shown))
+        # 2. three announced dates come first: the council rows wait in the template, and the note waits hidden
+        ahead = [explicit(24, 1), explicit(24, 2), explicit(24, 3)] + real
+        waiting = H._week(D, R, ahead)
+        self.assertNotIn("(expected)", visible(waiting))
+        self.assertIn("(expected)", waiting)
+        self.assertEqual(note.search(waiting).group(1), " hidden")
+        # 3. no expected row anywhere in the page: no note at all
+        none = H._week(D, R, [i for i in real if i["kind"] != "rule"])
+        self.assertNotIn("(expected)", none)
+        self.assertIsNone(note.search(none))
+        # 4. an empty calendar: no note
+        self.assertIsNone(note.search(H._week(D, R, [])))
+
+    def test_the_browser_keeps_the_note_with_the_rows(self):
+        """calRows() in 40-home.js shows the note exactly while a row marked expected is on screen (check 24 of
+        tests/ui_check.mjs runs it with the clock moved)."""
+        js = (ROOT / "site/assets/js/40-home.js").read_text(encoding="utf-8")
+        body = re.search(r"function calRows\(\) \{.*?\n  \}\n", js, re.S).group(0)
+        self.assertIn('$("#cal-note")', body)
+        self.assertIn('note.hidden = !list.querySelector(".exp")', body)
+        self.assertLess(body.index("list.appendChild"), body.index("note.hidden"), "after the list is topped up")
+        self.assertIn('<span class="exp">(expected)</span>', self.home)
 
     def test_home_numbers_module(self):
         nums = re.search(r'<section class="nums".*?</section>', self.home, re.S).group(0)

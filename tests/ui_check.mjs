@@ -94,6 +94,29 @@ if (want(1)) {
   await cd.close();
 }
 
+// 24 — the front page's line that explains "(expected)" shows exactly while an expected row is on screen, whatever the
+// day (the rows are trimmed and topped up on the device); and on the build day the page still fits its length budget
+if (want(24)) {
+  for (const [when, label] of [[null, "today"], ["2026-09-23T12:00:00", "the build day"], ["2026-11-20T12:00:00", "two months on"],
+    ["2031-01-01T12:00:00", "after every row has passed"]]) {
+    const ctx = await context(P);
+    const p = await ctx.newPage();
+    if (when) await p.clock.setFixedTime(new Date(when));
+    await p.goto(`${BASE}/front/`, { waitUntil: "load" });
+    await p.waitForTimeout(600);
+    const r = await p.evaluate(() => {
+      const note = document.querySelector("#cal-note");
+      return { note: !!note && getComputedStyle(note).display !== "none", rows: document.querySelectorAll("#cal-rows .cal-row").length,
+        expected: document.querySelectorAll("#cal-rows .exp").length, main: document.querySelector("main").getBoundingClientRect().bottom + scrollY };
+    });
+    check(24, r.note === (r.expected > 0), `${label}: ${r.rows} rows, ${r.expected} expected, note ${r.note ? "shown" : "hidden"}`);
+    // the length budget is set for the site's own fonts: the fallback is wider (run with NK_FONTS to check it)
+    if (label === "the build day" && process.env.NK_FONTS) check(24, r.main <= 2200, `${label}: home P main bottom ${r.main} <= 2200`);
+    if (label === "after every row has passed") check(24, r.rows === 0 && !r.note, `${label}: no rows, no note`);
+    await ctx.close();
+  }
+}
+
 // 2 — the section bar fits at every width
 if (want(2)) {
   for (const w of [360, 375, 390, 720, 960, 1280]) {
