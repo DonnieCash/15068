@@ -87,19 +87,20 @@ Map-making steps:
 3. Keep the scene's bundle name `testmap`, save, run **Assets › Build AssetBundles**, and copy `testmap` to
    `Documents\BMX Streets\Maps`.
 
-## Still to test
+## Update 2026-12-03: published maps
 
-1. **In the game:** one build each with the spawn turned 90°, raised 2 m, and doubled. Also put a 1 × 1 × 1 cube
-   next to the bike.
-2. **On the PC:** search the installed game for the strings `SpawnPoint` and `DrawZoneBehaviour`.
-3. **Published map:** open one mod.io map zip with UnityPy and read its object names and bounds. Its download host
-   `g-2835.modapi.io` is still blocked here.
+Two published maps were opened ([published-maps.md](published-maps.md)). Both were built with the official
+MashBox SDK in Unity 2022.3.62f2, and both use a `[MashBox] Spawn Location` object with an `MBSpawnLocation`
+component, not this SDK's `SpawnPoint`. Grinding needs MashBox's custom tags, which this SDK lacks. Treat this
+SDK as a fallback; the open questions above about `SpawnPoint` matter only on that route.
 
 ## Try it
 
-[`unity/NK15068MapSetup.cs`](unity/NK15068MapSetup.cs) goes in the SDK at `Assets/Editor/`, with the exported
-`nk15068.obj` and `.mtl` in `Assets/NK15068/`. Its menu **NK15068 › 1. Set up New Kensington map** imports the mesh
-at scale 1 with colliders, removes the broken sample, adds the SDK's lighting and a `SpawnPoint` dropped onto
-5th Avenue facing along the street, and sets the bundle name. **NK15068 › 2. Build map and copy to BMX Streets**
-runs the SDK's build and copies `testmap` to `Documents\BMX Streets\Maps`. It compiles against stand-ins for the
-Unity API but has not been run in Unity yet.
+[`unity/NK15068MapSetup.cs`](unity/NK15068MapSetup.cs) goes at `Assets/Editor/`, with the exported `nk15068.obj`,
+`.mtl` and an optional `nk15068.png` in `Assets/NK15068/`. **NK15068 › 1. Set up New Kensington map** imports the
+mesh at scale 1 with colliders and moves it so the middle of 5th Avenue is at 0,0,0. It then adds a
+`[MashBox] Spawn Location` there, facing along the street, if the MashBox SDK is in the project, and the community
+`SpawnPoint` if this SDK's prefab is. In this SDK it also adds the lighting prefab and sets the bundle name
+`nk15068`. **NK15068 › 2. Build map and copy to BMX Streets** (this SDK only) builds the bundle and writes
+`Documents\BMX Streets\Maps\NK15068\` in the published layout. With the MashBox SDK, use its own exporter
+instead. The script compiles against stand-ins for the Unity API but has not been run in Unity yet.
