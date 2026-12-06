@@ -1,6 +1,9 @@
 // NK15068 "Your town. Your five minutes." (the "five" layer): the invitation to the five-minute takeover of the map, and the way to send an idea for one.
-// Nothing is charged here and nothing is sent to this site: the visitor writes an idea in their own words, and the page hands the text to their own share sheet,
-// to their mail program (only when the site settings name a contact address) or to their clipboard. A person reads every idea before anything is shown.
+// Nothing is charged here. The visitor writes an idea in their own words, and the page hands the text to their own share sheet, to their mail program (only
+// when the site settings name a contact address) or to their clipboard. A person reads every idea before anything is shown.
+// The owner's Desk (the small back office on this site's OWN address): when config.json switches it on, the request gets one more button, "Send it to NK15068",
+// which hands the idea, the name and the reference to the Desk's form (POST /desk/v1/tip). Nothing is sent before the visitor presses it, and with the switch
+// off (the default) this layer sends nothing anywhere.
 // The takeover itself (the map changing for five minutes) is not in this file. This layer never says that it runs today.
 import * as clean from '../lib/clean.js';
 
@@ -29,10 +32,42 @@ export function compose(d) {
   return ['NK15068: my five minutes', 'Idea: ' + idea, 'From: ' + (name || '(no name given)'), 'Reference: ' + (d && d.ref ? d.ref : ''), 'Sent from the NK15068 map'].join('\n');
 }
 
+// the settings (config.json), checked: a wrong value falls back to the default. The Desk's address must be a path on this site (no host, no query, no "..").
+export function mergeConfig(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {}, d = r.desk && typeof r.desk === 'object' ? r.desk : {};
+  const url = typeof d.url === 'string' && d.url.length <= 80 && /^\/[A-Za-z0-9_-]+(\/[A-Za-z0-9._-]+)*$/.test(d.url) && d.url.indexOf('..') < 0 ? d.url : '/desk/v1/tip';
+  return { desk: { enabled: d.enabled === true, url } };
+}
+// what goes to the Desk: the columns of its form. The idea and the name are the visitor's own words; no way to reach them is sent, and the last field stays
+// empty (the Desk reads a filled one as a robot).
+export function deskBody(d) {
+  const idea = clean.text(d && d.idea, LIMITS.idea), name = clean.text(d && d.name, LIMITS.name);
+  return { kind: 'idea', text: 'Idea: ' + idea + '\nFrom: ' + (name || '(no name given)'), ref: clean.text(d && d.ref, 40), item: '', contact: '', website: '' };
+}
+// one POST to the Desk at this site's own address. Answers { ok: true } or { ok: false, message }: a plain sentence, the Desk's own when it gave one.
+export async function sendToDesk(path, body, timeoutMs = 12000) {
+  const fail = 'It could not be sent just now.';
+  let timer = null;
+  try {
+    const u = new URL(path, location.origin);
+    if (u.origin !== location.origin) return { ok: false, message: fail };
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    if (ctl) timer = setTimeout(() => ctl.abort(), timeoutMs);
+    const res = await fetch(u.href, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined });
+    let data = null; try { data = await res.json(); } catch (e) { data = null; }
+    if (res.ok && data && data.ok === true) return { ok: true };
+    return { ok: false, message: data && typeof data.message === 'string' && clean.text(data.message, 200) ? clean.text(data.message, 200) : fail };
+  } catch (e) { return { ok: false, message: fail }; }
+  finally { if (timer) clearTimeout(timer); }
+}
+
 export async function init(ext) {
   const el = ext.el;
   ext.loadCss(new URL('five.css', import.meta.url).href);
-  let isOpen = false, last = null;
+  let isOpen = false, last = null, sent = 0;
+  let raw = null;
+  try { const r = await fetch(new URL('config.json', import.meta.url), { cache: 'no-store' }); if (r.ok) raw = await r.json(); } catch (e) { /* no settings: the Desk stays off */ }
+  let cfg = mergeConfig(raw);
 
   const topBtn = el('button', { class: 'nks-topbtn fv-topbtn', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Your town. Your five minutes. What would you do with five minutes?' },
     el('span', { class: 'fv-top-long', text: 'Your 5 minutes' }), el('span', { class: 'fv-top-short', text: '5 min' }));
@@ -60,30 +95,52 @@ export async function init(ext) {
       err.hidden = true;
       let bytes = null; try { bytes = crypto.getRandomValues(new Uint8Array(4)); } catch (e) { /* the reference falls back to Math.random */ }
       const ref = makeRef(ext.now(), bytes), text = compose({ idea: words, name: name.value, ref });
-      last = { ref, text };
+      const mine = { ref, text, sent: false }, desk = cfg.desk.enabled;
+      last = mine;
       const out = el('textarea', { class: 'fv-out', readonly: true, rows: 6, 'aria-label': 'Your request, ready to send' }); out.value = text;
       const status = el('p', { class: 'fv-status', role: 'status', 'aria-live': 'polite' });
+      const yourself = 'Send your request to NK15068 yourself' + (mail ? ', by email or' : ',') + ' the way you found this map: a message to the page or the person that shared it. Keep your reference.';
+      const fineSend = el('p', { class: 'fv-fine', text: desk
+        ? 'Nothing has been sent yet. "Send it to NK15068" hands your idea, the name you gave and your reference to NK15068. It is kept for 90 days and seen only by the site\'s owner; an AI service may read it first to sort it. Or s' + yourself.slice(1)
+        : 'This page has sent nothing and saved nothing. ' + yourself });
+      // (with the Desk as the first way, the visitor's own ways step back to plain buttons)
+      const way = desk ? 'fv-btn fv-btn-line' : 'fv-btn fv-btn-go';
       const copyBtn = el('button', { class: 'fv-btn fv-btn-line', type: 'button', text: 'Copy it' });
       copyBtn.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(text); status.textContent = 'Copied. Paste it into a message to NK15068.'; }
         catch (e) { out.focus(); out.select(); status.textContent = 'Your browser would not copy for you. Copy the text in the box by hand.'; }
       });
       const buttons = [];
+      if (desk) {
+        const sendBtn = el('button', { class: 'fv-btn fv-btn-go fv-desk', type: 'button', text: 'Send it to NK15068' });
+        sendBtn.addEventListener('click', async () => {
+          if (sendBtn.disabled) return;
+          sendBtn.disabled = true; status.textContent = 'Sending...';
+          const r = await sendToDesk(cfg.desk.url, deskBody({ idea: words, name: name.value, ref }));
+          if (r.ok) {
+            sent += 1; mine.sent = true; sendBtn.textContent = 'Sent';
+            status.textContent = 'Sent to NK15068. A person reads every idea. Keep your reference: ' + ref + '.';
+            fineSend.textContent = 'Your idea, the name you gave and your reference were sent to NK15068. They are kept for 90 days and seen only by the site\'s owner; an AI service may read the idea first to sort it.';
+          } else { sendBtn.disabled = false; status.textContent = r.message + ' You can still share or copy it.'; }
+        });
+        buttons.push(sendBtn);
+      }
       if (typeof navigator.share === 'function') {
-        const shareBtn = el('button', { class: 'fv-btn fv-btn-go', type: 'button', text: 'Share it' });
+        const shareBtn = el('button', { class: way, type: 'button', text: 'Share it' });
         shareBtn.addEventListener('click', () => {
           try { navigator.share({ title: 'My five minutes on NK15068', text }).then(() => { status.textContent = 'Handed to your phone. Choose NK15068 there.'; }, e => { if (!e || e.name !== 'AbortError') status.textContent = 'Your phone would not share it. Copy it instead.'; }); }
           catch (e) { status.textContent = 'Your phone would not share it. Copy it instead.'; }
         });
         buttons.push(shareBtn);
       }
-      if (mail) buttons.push(el('a', { class: 'fv-btn fv-btn-go', href: 'mailto:' + mail + '?subject=' + encodeURIComponent('NK15068 my five minutes ' + ref) + '&body=' + encodeURIComponent(text), text: 'Send by email' }));
+      if (mail) buttons.push(el('a', { class: way, href: 'mailto:' + mail + '?subject=' + encodeURIComponent('NK15068 my five minutes ' + ref) + '&body=' + encodeURIComponent(text), text: 'Send by email' }));
       buttons.push(copyBtn);
+      // (with the Desk on, the button that sends comes right under the reference, so that it is on the screen without scrolling; the text that is sent follows)
+      const actions = el('div', { class: 'fv-actions' }, ...buttons);
       sendHost.replaceChildren(
-        el('h3', { class: 'fv-h3', tabindex: '-1', text: 'Send it to NK15068' }),
+        el('h3', { class: 'fv-h3', tabindex: '-1', text: desk ? 'Your request is ready' : 'Send it to NK15068' }),
         el('p', { class: 'fv-label', text: 'Your reference' }), el('p', { class: 'fv-ref', text: ref }),
-        out, el('div', { class: 'fv-actions' }, ...buttons), status,
-        el('p', { class: 'fv-fine', text: 'This page has sent nothing and saved nothing. Send your request to NK15068 yourself' + (mail ? ', by email or' : ',') + ' the way you found this map: a message to the page or the person that shared it. Keep your reference.' }));
+        ...(desk ? [actions, status, out] : [out, actions, status]), fineSend);
       sendHost.hidden = false;
       const h = sendHost.querySelector('h3'); try { h.focus({ preventScroll: false }); } catch (e) { /* the focus stays where it was */ }
       if (typeof h.scrollIntoView === 'function') { try { h.scrollIntoView({ block: 'nearest' }); } catch (e) { /* not every browser takes the option */ } }
@@ -120,7 +177,10 @@ export async function init(ext) {
   }
 
   // what the layer offers to the other layers and to the tests
-  ext.api.five = { open: () => open(), close: () => { if (isOpen) ext.closeSheet(); }, isOpen: () => isOpen, examples: () => EXAMPLES.slice(), last: () => (last ? Object.assign({}, last) : null) };
+  const api = ext.api.five = { open: () => open(), close: () => { if (isOpen) ext.closeSheet(); }, isOpen: () => isOpen, examples: () => EXAMPLES.slice(), last: () => (last ? Object.assign({}, last) : null),
+    state: () => ({ desk: cfg.desk.enabled, url: cfg.desk.url, sent }) };
+  // (on this PC only, a test may switch the settings: the next request is prepared with them)
+  if (ext.localHost) api.setConfig = patch => { cfg = mergeConfig(Object.assign({}, raw || {}, patch && typeof patch === 'object' ? patch : {})); return api.state(); };
 
   // a link that opens the invitation: #five
   const wanted = () => { const v = ext.hash.get('five'); return v !== null && v !== undefined; };
