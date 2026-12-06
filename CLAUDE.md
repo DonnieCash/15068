@@ -50,6 +50,15 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   `civic.js` keeps the dead crime address as its built-in default; and with the offers closed, an address ending in
   `#spot=<square>` still opens that square's $1 form (`openSpot` in `hub/market/market.js` does not ask `live`).
   `build_pages.py` does not know the folder and leaves it alone.
+  Second standing exception (the owner's rule change of 2026-11-30): the city money layer is built and kept in THIS
+  repository, not in the map's pack. It is the folder `site/live/hub/econ/` (econ.js, econ.css, config.json) and the
+  one entry `"econ/econ.js"` in the `extensions` list of `site/live/hub/places.live.json`. Edit them here like any
+  other source. When a new pack replaces `site/live/`, put the folder and that entry back, as with claims.json
+  (`tests/test_live_map.py` fails when either is lost), and tell the map's builder so the next pack carries them. The
+  layer reads `site/data/economy.json` (the guide publishes it from `data/research/economy.json`: `about.compiled`;
+  of each `towns.<slug>`: finance {year, revenue, spending, general_fund_result, revenue_items [k, v, tax],
+  spending_items [k, v, fixed, per]}, debt {v, year}, pension {assets, liability, funded_ratio, year}, rates {re, eit},
+  census {population}) and links to `/economy/`; keep that shape or change both together.
   At run time it reads `site/data/safety.json` for its police blotter and crash lists (`generated`; of `incidents`: d,
   k, c, t, lat, lon, p, l, s, src; of `crashes`: points with yr, mo, t, lat, lon, f, s, col, and stats, source, notes,
   unmapped) and for the crime numbers at the police stations (`fbi.agencies`: agency, municipality, and of `years`:
@@ -65,7 +74,8 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
 - `scripts/` pipeline — `fetch_overture.py`, `fetch_terrain.py`, `build_data.py`, `fetch_crime.py`
   (FBI UCR → research/crime/fbi.json), `build_safety.py` (geocodes incidents to hundred-blocks → site/data/safety.json).
 - `data/site.json` — site config (URL, owner, contact, ads switch). `data/changelog.json` + `data/build_digest.json` — What's new.
-- `data/research/` — hand-curated, sourced JSON (history.json, civic.json, pets.json, crime/).
+- `data/research/` — hand-curated, sourced JSON (history.json, civic.json, pets.json, economy.json, crime/).
+  economy.json feeds `/economy/` and the map's city money layer; it is rebuilt from the state's filings, not typed by hand.
 - `data/raw/` — gitignored raw pulls (except the ZCTA boundary).
 
 ## Commands
