@@ -14,6 +14,7 @@ const VERIFIED = ['official', 'confirmed', 'unverified'];
 const PRECISION = ['exact', 'block', 'area'];
 const NOTES = ['month', 'season', 'expected'];
 const H = 3600000, DAY = 24 * H, SKEW = 5 * 60000;
+export const INCIDENT_WAIT = 60 * 60000;
 // ahead: how far a score or a notice may be in the future and still show; eventAhead: a dated event shows from 120 days before; petFresh: a pet listing is "new" on the ticker for 48 hours
 export const LIMITS = { items: 200, rows: 1000, ahead: 36 * H, eventAhead: 120 * DAY, petFresh: 48 * H, siteLines: 6 };
 
@@ -150,7 +151,7 @@ export function normaliseRow(raw, o = {}) {
   const placeKind = site && isPet ? clean.text(raw.place_kind, 10).toLowerCase() : '';
   const item = {
     id: clean.text(raw.id, 60) || (kind + '-' + time.toString(36) + '-' + hash(title).toString(36)),
-    kind, title, summary, time, until, gone: 0, status, place, venue,
+    kind, title, summary, time, until, gone: 0, status, place, venue, reported: kind === 'incident' ? clean.time(raw.reported, tz) : NaN,
     lat: clean.num(raw.lat, 39.5, 41.5), lon: clean.num(raw.lon, -80.7, -78.8), x: clean.num(raw.x, -20000, 20000), y: clean.num(raw.y, -20000, 20000), precision,
     source, source_url: clean.url(raw.source_url, { max: 300 }), verified,
     sport: kind === 'sports' ? clean.text(raw.sport, 24) : '', home: kind === 'sports' ? clean.text(raw.home, 40) : '', away: kind === 'sports' ? clean.text(raw.away, 40) : '',
@@ -227,6 +228,8 @@ export function evaluate(it, now, o = {}) {
   if (it.held) { it.visible = false; it.reason = it.held; }
   else if (it.demo && !o.demo) { it.visible = false; it.reason = 'a demo item outside demo mode'; }
   else if (it.kind === 'incident' && it.verified === 'unverified' && !(it.demo && o.demo)) { it.visible = false; it.reason = 'held: an incident is shown only when it is official or confirmed'; }
+  // (the owner's rule of 2026-12-07, the same as NK City's: an incident shows no sooner than 60 minutes after it was reported, or after its time when no report time is given)
+  else if (it.kind === 'incident' && !(it.demo && o.demo) && now < (isFinite(it.reported) ? it.reported : it.time) + INCIDENT_WAIT) { it.visible = false; it.reason = 'held: an incident shows 60 minutes after it was reported'; }
   else if (phase === 'gone') { it.visible = false; it.reason = 'expired'; }
   else if (phase === 'upcoming' && (it.kind === 'news' || it.kind === 'incident' || it.kind === 'river' || it.kind === 'pet')) { it.visible = false; it.reason = 'held: its time is in the future'; }
   else if (phase === 'upcoming' && it.kind === 'event' && start - now > LIMITS.eventAhead) { it.visible = false; it.reason = 'not yet: it starts more than 120 days from now'; }

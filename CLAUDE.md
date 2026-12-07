@@ -45,6 +45,11 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   `five/five.js` and `legal/terms.html` drop the $5 and $1 prices, `legal/privacy.html` says requests come by email,
   and `car/car.js`, `car/car.css` and `car/config.json` show the car sponsor's own line and sentence (`tagline`,
   `blurb`).
+  On 2026-12-07, at the owner's word, for the shared feed with NK City, the owner's FiveM server (`docs/shared-feed.md`):
+  `hub/pulse/events.json` carries `"v": 1`; `hub/pulse/fixtures.json` is new; in `hub/pulse/config.json` the `nws` and
+  `usgs` feeds are `"enabled": true` (weather and river); and `hub/pulse/model.js` holds an incident until 60 minutes
+  after it was reported (`INCIDENT_WAIT`, the `reported` field). `tests/test_shared_feed.py` fails when one is lost.
+  Sponsorship never goes to the game (Rockstar's FiveM licence bans in-game ads).
   Known wrong inside the pack on 2026-11-30 and waiting for its builder (say so to whoever builds it; do not correct
   them by hand): `hub/legal/privacy.html` says twice that GitHub Pages serves the site (Cloudflare Pages does);
   `civic.js` keeps the dead crime address as its built-in default; and with the offers closed, an address ending in
