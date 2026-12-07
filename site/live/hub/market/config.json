@@ -1,15 +1,15 @@
 {
-    "live":  false,
+    "live":  true,
     "timezone":  "America/New_York",
     "pay":  {
                 "flag":  {
                              "url":  "",
-                             "price":  1,
+                             "price":  0,
                              "days":  30
                          },
                 "sponsor":  {
                                 "url":  "",
-                                "price":  5,
+                                "price":  0,
                                 "minutes":  60
                             },
                 "refParam":  ""
@@ -19,9 +19,9 @@
                  "label":  ""
              },
     "promo":  {
-                  "note":  "Cyber Monday: send NK15068 a good idea for the town. A good one gets a code for a free hour on the billboard and the ticker.",
-                  "short":  "Free with a code",
-                  "code":  true
+                  "note":  "Free for now. Send us your honest feedback on the map with your message, and we will put it on the billboard and the ticker for an hour. We read every request first.",
+                  "short":  "Free for your feedback",
+                  "code":  false
               },
     "dataUrl":  "",
     "desk":  {

@@ -9,6 +9,8 @@
 .car-card-logo[hidden] { display: none; }
 .car-fine { margin: 12px 0 0; font-size: 12.5px; color: #55575e; line-height: 1.4; }
 .car-logo[hidden] { display: none; }
+.car-tagline { margin: 10px 0 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+.car-blurb { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
 .car-text { margin: 10px 0 0; font-size: 15px; line-height: 1.4; }
 .car-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
 .car-btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1.5px solid transparent; background: var(--nks-ink, #111318); color: #fff; font: 700 15px/1.2 system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; box-sizing: border-box; }

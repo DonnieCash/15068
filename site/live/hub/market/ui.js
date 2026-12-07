@@ -132,25 +132,27 @@ export function makeUi(env) {
     if (d.url) rows.push(['Link', clean.host(d.url)]);
     // an offer the owner announced ("free with a code"): only for a sponsor hour, and only while there is no payment link to send the buyer to
     const promoCode = type === 'sponsor' && !url && !!(conf.promo && conf.promo.code);
+    // free (price 0, no payment link): the request goes by email, with a line for the sender's honest feedback on the map
+    const free = !url && conf.pay[type].price === 0;
     rows.push(['Price', price + (promoCode ? '  ' + MID + '  free with a code' : '') + (conf.sale.label ? '  ' + MID + '  ' + conf.sale.label : '')]);
     const status = el('p', { class: 'mk-copied', role: 'status', 'aria-live': 'polite' });
     const copyBtn = el('button', { class: 'mk-btn mk-btn-line', type: 'button', text: 'Copy details' });
     const area = el('textarea', { class: 'mk-copy-area', readonly: true, rows: 7, hidden: true, 'aria-label': 'The details to copy' }); area.value = details;
     copyBtn.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(details); status.textContent = promoCode ? 'Copied. Send it to NK15068 with your code.' : 'Copied. Paste it into the note on the payment page.'; copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy details'; }, 2500); }
+      try { await navigator.clipboard.writeText(details); status.textContent = free ? 'Copied. Paste it into your email to NK15068.' : promoCode ? 'Copied. Send it to NK15068 with your code.' : 'Copied. Paste it into the note on the payment page.'; copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy details'; }, 2500); }
       catch (e) { area.hidden = false; area.focus(); area.select(); status.textContent = 'Your browser would not copy for you. Copy the text in the box by hand.'; }   // (no clipboard: the text is shown, selected)
     });
     let pay;
     if (url) pay = el('a', { class: 'mk-btn mk-btn-pay', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Pay ' + price });
-    else if (mail) pay = el('a', { class: 'mk-btn mk-btn-pay', href: M.mailto(mail, 'NK15068 ' + (kind === 'sponsor' ? 'sponsor hour' : 'spot') + ' ' + d.ref, details), text: 'Request by email' });
+    else if (mail) pay = el('a', { class: 'mk-btn mk-btn-pay', href: M.mailto(mail, 'NK15068 ' + (kind === 'sponsor' ? 'sponsor hour' : 'spot') + ' ' + d.ref, free ? details + '\n\nMy honest feedback on the map:\n' : details), text: free ? 'Send by email' : 'Request by email' });
     else pay = el('button', { class: 'mk-btn mk-btn-pay', type: 'button', disabled: true, text: 'Opens soon' });
     const host = url ? clean.host(url) : '';
     const root = el('div', { class: 'mk-review' },
-      el('h3', { class: 'mk-h3', tabindex: '-1', text: promoCode ? 'Review, then send it with your code' : 'Review, then pay' }),
+      el('h3', { class: 'mk-h3', tabindex: '-1', text: free ? 'Review, then send it' : promoCode ? 'Review, then send it with your code' : 'Review, then pay' }),
       el('dl', { class: 'mk-dl' }, ...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
       el('p', { class: 'mk-label', text: 'Your reference' }), el('p', { class: 'mk-ref', text: d.ref }),
       url ? el('p', { class: 'mk-paynote' }, 'You will pay on ', el('b', { text: host }), ' (outside this site). We never see your card.')
-        : el('p', { class: 'mk-paynote', text: promoCode ? 'Have a code? Copy your details and send them to NK15068 with your code' + (mail ? ' (the button opens an email)' : '') + '. Nothing is paid here, and nothing has been saved.' : mail ? 'Payment is not open yet. You can ask for it by email and we will reply with how to pay. Nothing has been paid.' : 'Payment opens soon. Nothing has been paid and nothing has been saved.' }),
+        : el('p', { class: 'mk-paynote', text: free && mail ? 'It is free. The button opens an email with your details; add a few words of honest feedback on the map and send it. We read every request before it goes up. Nothing is paid here.' : promoCode ? 'Have a code? Copy your details and send them to NK15068 with your code' + (mail ? ' (the button opens an email)' : '') + '. Nothing is paid here, and nothing has been saved.' : mail ? 'Payment is not open yet. You can ask for it by email and we will reply with how to pay. Nothing has been paid.' : 'Payment opens soon. Nothing has been paid and nothing has been saved.' }),
       el('div', { class: 'mk-actions' }, copyBtn, pay), status, area,
       el('p', { class: 'mk-fine', text: url ? 'On the payment page, paste the details into the note, so we know what to put up. ' + conf.fulfilment : conf.fulfilment }),
       mail ? el('p', { class: 'mk-fine' }, 'Questions? ', el('a', { href: 'mailto:' + mail, text: mail })) : (ask ? el('p', { class: 'mk-fine' }, 'Questions? ', el('a', { href: ask, target: '_blank', rel: 'noopener noreferrer', text: 'Ask on the site\'s correction form' })) : null),
@@ -271,7 +273,7 @@ export function makeUi(env) {
     function paintPrev() { prev.paint({ color: S.color, name: clean.text(S.name, 32), message: clean.text(S.message, 60), emoji: S.emoji }); }
     const title = el('h2', { class: 'hub-card-title mk-h2', tabindex: '-1', text: 'Spot ' + id });
     const go = el('button', { class: 'mk-btn mk-btn-go', type: 'button', text: 'Continue' }), again = el('button', { class: 'mk-btn mk-btn-line', type: 'button', text: 'Choose another square', onclick: () => env.chooseAnother() });
-    const facts = [where || '', conf.grid.size + ' m square', 'free', priceF() + ' for ' + conf.pay.flag.days + ' days'].filter(Boolean).join('  ' + MID + '  ');
+    const facts = [where || '', conf.grid.size + ' m square', 'available', priceF() + ' for ' + conf.pay.flag.days + ' days'].filter(Boolean).join('  ' + MID + '  ');
     const formView = el('div', { class: 'mk-form' }, soonNote('flag'),
       el('p', { class: 'mk-eyebrow', text: 'Put your name on the map' }), el('p', { class: 'mk-lead' }, facts, saleLine() ? ' ' : '', saleLine()),
       el('p', { class: 'mk-fine', text: 'A flag with your name and a symbol over this square, for ' + conf.pay.flag.days + ' days. An advertising placement: it does not give you any land, building or right. Reviewed before it goes live. NK15068 is a pre-alpha map and makes no promise about how many people will see this.' }),
