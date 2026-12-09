@@ -12,6 +12,17 @@ switched on for the zone, so Cloudflare adds its script to the pages it serves (
 terms pages refuse it by their content policy): `/privacy/` says so and has to change if that does. Without a snapshot,
 every page that shows lost-pet listings asks GitHub's API when it opens; `/privacy/` says that too.
 
+## Working rules (owner's standing instructions, 2026-12-01)
+- Read `docs/ROADMAP.md` first. Work only on what it lists under Release 1 unless the owner names something else in
+  this session. A new idea goes under "Parked" in that file, not into code.
+- One session, one deliverable, one pull request. When the deliverable is done, stop and say what the next session
+  should be, instead of carrying on in the same conversation.
+- Spend the owner's usage carefully. Use the smallest model that can do the job: Haiku for inventories, look-ups,
+  checklists and exact edits; Sonnet for building and for research write-ups; the largest model only for
+  architecture and decisions. Do not re-read or re-derive what a doc in `docs/` already states.
+- End every pull request description with a hand-off: what was done, what was not, and the single next step.
+- The goal is people using the site. Prefer the change a first-time visitor would notice over a new feature.
+
 ## Layout
 - `site/` — the deployable site. **Pages are generated and committed**: every `index.html`, `404.html`,
   `assets/app.js`, `assets/nk.css`, `assets/pubs.js`, SVG map art, `data/search.json`, robots/sitemap/manifest
