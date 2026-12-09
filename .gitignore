@@ -11,3 +11,6 @@ data/research/crime/_work/
 site/data/pets-board.json
 site/lost-pets/gh-*/
 site/lost-pets/feed.xml
+
+# generated game-engine mesh (scripts/export_mesh.py --out build/mesh)
+build/
