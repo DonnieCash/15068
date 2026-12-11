@@ -226,6 +226,29 @@ class ContactOnTheSitesOwnAddress(unittest.TestCase):
 
 
 @unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
+class LiveListHasRoomForSports(unittest.TestCase):
+    """The map's Live list takes 4 sections (hub/pulse/ui.js turns away a fifth), first come first served. Valley sports
+    has one of them since 2026-12-11; City money keeps its top-bar button and city hall pins instead."""
+
+    def test_the_layers_ask_for_no_more_than_four_sections(self):
+        ui = (HUB / "pulse" / "ui.js").read_text(encoding="utf-8")
+        self.assertIn("sections.length >= 4", ui, "the Live list limit changed: bring this test in line with it")
+        asking = {}
+        for ext in setting("places.live.json")["extensions"]:
+            src = (HUB / ext).read_text(encoding="utf-8")
+            if "pulse.addSection(" not in src:
+                continue
+            if ext == "record/record.js":   # one section per record list switched on (the blotter and crashes)
+                cfg = setting("record/config.json")
+                asking[ext] = sum(1 for k in ("blotter", "crashes") if (cfg.get(k) or {}).get("enabled") is not False)
+            else:
+                asking[ext] = src.count("pulse.addSection(")
+        self.assertIn("sports/sports.js", asking)
+        self.assertNotIn("econ/econ.js", asking, "City money asks for a Live list section again: sports loses its slot")
+        self.assertLessEqual(sum(asking.values()), 4, asking)
+
+
+@unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
 class ValleySportsLayer(unittest.TestCase):
     """The Valley sports layer (hub/sports/) is kept in this repository, not in the map's pack (CLAUDE.md, standing
     exception 3). A new pack placed whole drops the folder or its line in places.live.json: this fails then."""

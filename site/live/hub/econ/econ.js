@@ -240,8 +240,8 @@ export async function init(ext) {
     if (slug && !data) (loading || Promise.resolve()).then(() => { if (isOpen && data) { pick(); repaint(false); } });
   }
 
-  const pulse = ext.api.pulse;
-  if (pulse && typeof pulse.addSection === 'function') pulse.addSection({ key: 'money', label: 'City money', open: () => open('', null) });
+  // Not in the Live list since 2026-12-11: the list holds four sections (pulse/ui.js) and they go to the police blotter,
+  // crashes, crime numbers and Valley sports. City money keeps its own ways in: the top-bar button and the city hall pins.
 
   const api = {
     open: slug => open(typeof slug === 'string' ? slug : '', null), close: () => { if (isOpen) ext.closeSheet(); }, isOpen: () => isOpen,

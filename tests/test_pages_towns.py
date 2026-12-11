@@ -366,6 +366,18 @@ class Built(unittest.TestCase):
         # contact_email is the site's own address (D162): email is the first way to reach NK15068, GitHub the second
         self.assertIn('The quickest way to reach NK15068 is email: <a href="mailto:hello@nk15068.com">hello@nk15068.com</a>', c)
         self.assertLess(c.index("mailto:hello@nk15068.com"), c.index("https://github.com/DonnieCash/15068/issues"))
+        # the business phone (contact_phone) is the second way, the same number the live map shows
+        self.assertIn('You can also call <a class="tel-inline" href="tel:+17247772212">724-777-2212</a> or open a GitHub '
+                      "issue:", c)
+        # the pets note agrees with the post form, which offers email when contact_email is set
+        self.assertNotIn("We can&rsquo;t take pet reports by message.", c)
+        self.assertIn("The board&rsquo;s post form can email your pet&rsquo;s details to us instead.", c)
+        pv = self.page("/privacy/")
+        self.assertIn('or email <a href="mailto:hello@nk15068.com">hello@nk15068.com</a> or call '
+                      '<a class="tel-inline" href="tel:+17247772212">724-777-2212</a>.', pv)
+        # Valley sports lives on the map; About names it by the map's address, without a link (test_pages.py)
+        self.assertIn("<p>The live map at /live/hub/ also carries Valley sports: every Valley Vikings team&rsquo;s "
+                      "schedule and scores, and news headlines about the teams.</p>", a)
         s = self.page("/sources/")
         self.assertIn('id="src-list"', s)
         self.assertIn("Outlets cited", s)

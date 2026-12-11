@@ -1115,7 +1115,9 @@ def about(D, R):
         ("/history/", "History", f"{fmt.num(len(D['history'].get('timeline') or []))} dated events, neighborhoods, landmarks and notable people"),
     ]
     whats_html = "<ul class=\"about-list\">" + "".join(
-        f'<li><a href="{rel(R, p)}">{t}</a>: {d}.</li>' for p, t, d in whats) + "</ul>"
+        f'<li><a href="{rel(R, p)}">{t}</a>: {d}.</li>' for p, t, d in whats) + "</ul>" + (
+        "<p>The live map at /live/hub/ also carries Valley sports: every Valley Vikings team&rsquo;s schedule and "
+        "scores, and news headlines about the teams.</p>")
     body = (
         f'<h1>{esc(R.h1)}</h1>'
         f'<p class="lede-p">NK15068 is an independent guide to ZIP 15068 (New Kensington, Arnold and Lower Burrell, Pa.), '
@@ -1248,8 +1250,10 @@ def privacy(D, R):
               '<p><button type="button" class="btn-line inline" id="forget" hidden>Forget my settings</button></p>'
               '<p class="fine" id="forget-msg" role="status"></p>'
               "<p class=\"fine\">You can also clear them in your browser&rsquo;s settings by deleting this site&rsquo;s data.</p>")
+    ph = fmt.tel(cfg.get("contact_phone") or "")
     contact = (f"<p>Questions about this policy? {ext(issues_url(D), 'Open a GitHub issue ›', '')}"
-               + (f' or email <a href="mailto:{esc(cfg["contact_email"])}">{esc(cfg["contact_email"])}</a>.'
+               + (f' or email <a href="mailto:{esc(cfg["contact_email"])}">{esc(cfg["contact_email"])}</a>'
+                  + (f' or call <a class="tel-inline" href="{ph[0][1]}">{ph[0][0]}</a>' if ph else "") + "."
                   if (cfg.get("contact_email") or "").strip() else "") + "</p>")
     eff = cfg.get("privacy_effective") or D["dates"]["meta"]
     body = (f'<h1>{esc(R.h1)}</h1>' + dateline(f"Effective {fmt.ap_date(eff)}")
@@ -1272,10 +1276,13 @@ def contact(D, R):
     cfg = D["cfg"]
     iu = issues_url(D)
     email = (cfg.get("contact_email") or "").strip()
+    phone = fmt.tel(cfg.get("contact_phone") or "")
+    call = (f'call <a class="tel-inline" href="{phone[0][1]}">{phone[0][0]}</a> or ' if phone else "")
     body = (
         f'<h1>{esc(R.h1)}</h1>'
         + (f'<p class="lede-p">The quickest way to reach NK15068 is email: <a href="mailto:{esc(email)}">{esc(email)}</a></p>'
-           f'<p class="lede-p">You can also open a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a free account).</p>'
+           f'<p class="lede-p">You can also {call}open a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a free '
+           "account).</p>"
            if email else
            f'<p class="lede-p">The quickest way to reach NK15068 is a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a '
            "free account).</p>")
@@ -1286,7 +1293,9 @@ def contact(D, R):
               f'<p><a class="btn-line inline" href="{esc(correction_url(D))}">Report a correction ›</a></p>')
         + sec("pets", "Lost or found a pet?",
               f'<p>Post it on the <a href="{rel(R, "/lost-pets/")}">lost and found board</a>; it&rsquo;s free, and the '
-              "page lists who to call first. We can&rsquo;t take pet reports by message.</p>")
+              "page lists who to call first. "
+              + ("No GitHub account? The board&rsquo;s post form can email your pet&rsquo;s details to us instead.</p>"
+                 if email else "We can&rsquo;t take pet reports by message.</p>"))
         + sec("urgent", "Emergencies and city services",
               f'<p>For an emergency, call <a class="tel-inline" href="tel:911">911</a>. NK15068 isn&rsquo;t run by the '
               "cities or their police departments and can&rsquo;t pass messages to them. Their numbers are on "

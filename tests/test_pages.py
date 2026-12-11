@@ -113,6 +113,8 @@ class Pages(unittest.TestCase):
         known = set()
         for f in ("data/research/civic.json", "data/research/pets.json", "site/data/places.json", "site/data/safety.json"):
             known |= {re.sub(r"\D", "", m) for m in re.findall(r"\(?\d{3}\)?[-. ]?\d{3}[-. ]\d{4}", (ROOT / f).read_text())}
+        # NK15068's own number is a setting (data/site.json contact_phone), not a researched fact
+        known.add(re.sub(r"\D", "", json.loads((ROOT / "data/site.json").read_text()).get("contact_phone") or ""))
         for path, t in self.pages.items():
             for href in re.findall(r'href="(tel:[^"]*)"', t):
                 with self.subTest(route=path, href=href):
