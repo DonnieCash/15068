@@ -158,6 +158,16 @@
       return safetyP;
     }
 
+    /* ---------- lazy data: plate readers and the ways in and out of the ZIP ---------- */
+    let camP = null;
+    function loadCameras() {
+      if (!camP) {
+        camP = NK.getJSON("cameras.json").then((c) => { map.setCameras(c.cameras || [], c.ways || []); return c; });
+        camP.catch(() => { camP = null; });
+      }
+      return camP;
+    }
+
     /* ---------- the pets board ---------- */
     const P = window.NKPets;
     let petsDefault = !Q.has("layer");
@@ -172,16 +182,19 @@
     const setPop = (open) => { if (!pop || !lb) return; pop.hidden = !open; lb.setAttribute("aria-expanded", String(open)); };
     if (lb) lb.addEventListener("click", (e) => { e.stopPropagation(); setPop(pop.hidden); });
     document.addEventListener("click", (e) => { if (pop && !pop.hidden && !pop.contains(e.target) && !lb.contains(e.target)) setPop(false); });
-    const LAYER_BTN = { pets: "#tpet", incidents: "#tinc", crashes: "#tcr", buildings: "#tbld", relief: "#trel" };
-    const OVERLAYS = ["pets", "incidents", "crashes"];
+    const LAYER_BTN = { pets: "#tpet", incidents: "#tinc", crashes: "#tcr", cameras: "#tcam", buildings: "#tbld", relief: "#trel" };
+    const OVERLAYS = ["pets", "incidents", "crashes", "cameras"];
     function syncLegend() {
-      const on = { pet: L.pets, inc: L.incidents, cr: L.crashes };
+      const on = { pet: L.pets, inc: L.incidents, cr: L.crashes, cam: L.cameras };
       const lg = $("#inc-legend");
       if (!lg) return;
-      lg.hidden = !(on.pet || on.inc || on.cr);
+      lg.hidden = !(on.pet || on.inc || on.cr || on.cam);
       $$("[data-l]", lg).forEach((el) => { el.hidden = !on[el.dataset.l]; });
     }
     async function setLayer(key, on, { write = false } = {}) {
+      if (key === "cameras" && on) {
+        try { await loadCameras(); } catch (e) { console.warn(e); showMsg("The camera data didn't load just now. Try again in a minute."); return; }
+      }
       if ((key === "incidents" || key === "crashes") && on) {
         try { await loadSafety(); } catch (e) { console.warn(e); showMsg("The crime and crash data didn't load just now. Try again in a minute."); return; }
       }
@@ -190,7 +203,7 @@
       if (b) b.setAttribute("aria-pressed", String(on));
       map.hover = null; map.dirty = true;
       syncLegend();
-      if (!on && map.sel && ((key === "pets" && map.sel.status) || (key === "crashes" && map.sel.yr != null) || (key === "incidents" && map.sel.k && map.sel.d))) closeCard();
+      if (!on && map.sel && ((key === "pets" && map.sel.status) || (key === "crashes" && map.sel.yr != null) || (key === "incidents" && map.sel.k && map.sel.d) || (key === "cameras" && NK.isCam(map.sel)))) closeCard();
       if (write) S.setQS({ layer: OVERLAYS.filter((k) => L[k]).join(",") || "none" });
     }
     Object.entries(LAYER_BTN).forEach(([key, sel]) => {
@@ -383,6 +396,26 @@
         <p class="txt">${esc(p.s)}</p><p class="credit">${S.credit(p.src)}</p>
         <p class="meta">Location precision: ${esc(Sf.PREC[p.p] || p.p)}. Reported in the news; not a complete record.</p>`, { top, kind: "inc" });
     }
+    function cameraCard(p) {
+      const faces = NK.compassWords(p.d);
+      showCard(`<p class="kicker"><span class="cam-key"></span>Cameras</p>
+        <h3>License plate reader</h3>
+        <p class="c-line">${esc(p.m || "Maker not recorded")}</p>
+        ${p.o ? `<p class="c-line">Run by ${esc(p.o)}</p>` : ""}
+        ${faces ? `<p class="c-line">Faces ${esc(faces)}</p>` : ""}
+        <p class="credit">Source: <a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
+        <p class="meta">Mapped by volunteers, so the list may be incomplete or out of date.</p>`, { top: "var(--cam)", kind: "camera" });
+    }
+    function wayCard(p) {
+      const n = p.near;
+      showCard(`<p class="kicker"><span class="way-key${n ? " on" : ""}"></span>Cameras</p>
+        <h3>Way in and out of 15068</h3>
+        <p class="c-where">${esc(p.road || "Unnamed road")}</p>
+        ${p.bridge ? `<p class="c-line">Bridge</p>` : ""}
+        <p class="c-line">${n ? `Nearest mapped camera: ${esc(n.dist)} m away (${esc(n.m || "maker not recorded")})` : "No mapped camera within 1 km"}</p>
+        <p class="meta">A camera nearby may not face this road.</p>
+        <p class="meta">Roads: Overture Maps. Line: US Census ZIP 15068.</p>`, { top: "var(--cam)", kind: "camera" });
+    }
     function crashCard(p) {
       const when = S.apDate(p.mo ? `${p.yr}-${String(p.mo).padStart(2, "0")}` : String(p.yr));
       const hurt = [p.f ? `${p.f} killed` : "", p.s ? `${p.s} seriously injured` : ""].filter(Boolean).join(" · ");
@@ -571,6 +604,7 @@
       if (!p) { if (cardKind && cardKind !== "street" && cardKind !== "near") closeCard(); return; }
       acted = true;
       clearMarks();
+      if (NK.isCam(p)) { map.sel = p; map.dirty = true; if (p.id.startsWith("way-")) wayCard(p); else cameraCard(p); setSel(null); return; }
       if (p.status) { focusPetTap(p); return; }
       if (p.yr != null) { crashCard(p); setSel(null); return; }
       if (p.k && p.d) { incidentCard(p); setSel("inc", p.id); return; }

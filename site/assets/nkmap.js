@@ -187,6 +187,16 @@
   }
   const lineDist = (px, py, pts) => nearOnLine(px, py, pts).d;
 
+  /* a plate reader or a way in and out of the ZIP (ids "osm-…" and "way-NN") */
+  const NK_isCam = (p) => !!p && typeof p.id === "string" && (p.id.startsWith("osm-") || p.id.startsWith("way-"));
+  const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  const compass = (deg) => COMPASS[Math.floor((((deg % 360) + 360) % 360 + 22.5) / 45) % 8];
+  /* the words after "Faces": each direction once, in compass order, several joined with "and" */
+  function compassWords(degs) {
+    const names = [...new Set((degs || []).map((d) => COMPASS.indexOf(compass(d))))].sort((a, b) => a - b).map((i) => COMPASS[i]);
+    return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+
   class Map2D {
     constructor(canvas, W, opts = {}) {
       this.c = canvas; this.ctx = canvas.getContext("2d");
@@ -194,9 +204,10 @@
       this.scale = 0.05; this.cx = -3300; this.cy = 0; // centre on downtown New Ken
       this.places = []; this.streets = []; this.streetsByRank = [];
       this.filter = new Set(Object.keys(GROUP_COLORS));
-      this.layers = { buildings: true, relief: true, towns: true, places: true, incidents: false, crashes: false, pets: false };
+      this.layers = { buildings: true, relief: true, towns: true, places: true, incidents: false, crashes: false, pets: false, cameras: false };
       this.pets = []; this.pickMode = null;
       this.incidents = []; this.incVisible = () => true; this.crashes = [];
+      this.cameras = []; this.ways = [];
       this.sel = null; this.hover = null;
       this.focus = null;        // {x, y}: label the streets around this point
       this.here = null;         // {x, y}: a "you are here" / corner ring
@@ -409,8 +420,13 @@
     /* incidents and crashes take every tap; with only pets on, a tap that misses a pet falls through to places */
     _pick(sx, sy) {
       const L = this.layers;
-      if (L.incidents || L.crashes || L.pets) {
+      if (L.incidents || L.crashes || L.pets || L.cameras) {
         let best = null, bd = 16 * 16;
+        if (L.cameras) for (const p of this.cameras.concat(this.ways)) {
+          const [x, y] = this.toScreen(p.x, p.y);
+          const d = (x - sx) ** 2 + (y - sy) ** 2;
+          if (d < bd) { bd = d; best = p; }
+        }
         if (L.pets) for (const p of this.pets) {
           if (typeof p.x !== "number" || p.prec === "street") continue;
           const [x, y] = this.toScreen(p.x, p.y);
@@ -560,6 +576,7 @@
       }
       if (this.here) this._here(ctx);
       if (this.layers.crashes) this._crashes(ctx);
+      if (this.layers.cameras) this._cameras(ctx);
       this.petDrawn = new Map();
       if (this.layers.pets) this._pets(ctx);
       if (this.layers.incidents) this._incidents(ctx);
@@ -794,6 +811,41 @@
       }
     }
     setCrashes(list) { this.crashes = list; this.dirty = true; }
+    /* license plate readers: a slate dot with a short tick for each direction it faces (0 = up, clockwise); the ways in
+       and out of the ZIP are small rings on its line, filled when a camera is within 1 km, hollow when not */
+    _cameras(ctx) {
+      const r = this._incR() * 0.75, ink = css("--cam"), ground = css("--map-bg"), here = css("--here");
+      const off = (x, y) => x < -30 || y < -30 || x > this.w + 30 || y > this.h + 30;
+      const ring = (x, y, rr) => { ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); };
+      for (const p of this.ways) {
+        const [x, y] = this.toScreen(p.x, p.y);
+        if (off(x, y)) continue;
+        ring(x, y, r + 1.5); ctx.lineWidth = 5; ctx.strokeStyle = ground; ctx.stroke();
+        ring(x, y, r + 1.5);
+        if (p.near) { ctx.fillStyle = ink; ctx.fill(); } else { ctx.fillStyle = ground; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ink; ctx.stroke(); }
+      }
+      for (const p of this.cameras) {
+        const [x, y] = this.toScreen(p.x, p.y);
+        if (off(x, y)) continue;
+        const L0 = r + 1, L1 = r + 8;
+        for (const [w, col] of [[5, ground], [2, ink]]) {
+          ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineCap = "round";
+          for (const d of p.d || []) {
+            const a = d * Math.PI / 180, sx = Math.sin(a), sy = -Math.cos(a);
+            ctx.beginPath(); ctx.moveTo(x + sx * L0, y + sy * L0); ctx.lineTo(x + sx * L1, y + sy * L1); ctx.stroke();
+          }
+        }
+        ring(x, y, r + 1); ctx.lineWidth = 3.5; ctx.strokeStyle = ground; ctx.stroke();
+        ctx.fillStyle = ink; ctx.fill();
+      }
+      for (const p of [this.hover, this.sel]) {
+        if (!p || !NK_isCam(p)) continue;
+        const [x, y] = this.toScreen(p.x, p.y);
+        ring(x, y, r + 6); ctx.lineWidth = 4.5; ctx.strokeStyle = ground; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = here; ctx.stroke();
+      }
+    }
+    setCameras(cams, ways) { this.cameras = cams; this.ways = ways; this.dirty = true; }
     /* lost & found pets: lost = filled pin, found = ring, spotted = small dot; the letter keeps it readable without color.
        A post that gives only a street gets no dot (its street is highlighted instead). */
     petPin(p) {
@@ -845,5 +897,5 @@
     }
   }
 
-  window.NK = { GROUP_COLORS, getJSON, getTerrain, loadLines, dec, addPoly, loadWorld, loadBuildings, Map2D, heightAt, css, hillshade, nearOnLine, lineDist };
+  window.NK = { isCam: NK_isCam, compass, compassWords, GROUP_COLORS, getJSON, getTerrain, loadLines, dec, addPoly, loadWorld, loadBuildings, Map2D, heightAt, css, hillshade, nearOnLine, lineDist };
 })();

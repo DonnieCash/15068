@@ -45,6 +45,7 @@
   --pet-lost: #b42318;
   --pet-found: #2f7d4f;
   --pet-spotted: #8a5a00;
+  --cam: #3f566d;
   --shadow: 0 1px 2px rgba(25, 26, 27, .10);
   --f-head: "Newsreader", Georgia, "Times New Roman", serif;
   --f-text: "Newsreader", Georgia, "Times New Roman", serif;
@@ -67,7 +68,7 @@
     --map-road: #3a454f; --map-road-edge: #0b0f13; --map-major: #ee8f45; --map-major-edge: #0b0f13; --map-secondary: #b77a47;
     --map-label: #d5dce2; --map-street-label: #aeb8c1; --map-park-label: #7fb48f; --map-halo: rgba(11, 15, 19, .85);
     --inc-violent: #d95926; --inc-property: #3987e5; --inc-police: #199e70;
-    --pet-lost: #f07a6a; --pet-found: #5fbf85; --pet-spotted: #e0a93a;
+    --pet-lost: #f07a6a; --pet-found: #5fbf85; --pet-spotted: #e0a93a; --cam: #a9bdd2;
     --shadow: 0 1px 2px rgba(0, 0, 0, .45);
     color-scheme: dark;
   }
@@ -83,7 +84,7 @@
   --map-road: #3a454f; --map-road-edge: #0b0f13; --map-major: #ee8f45; --map-major-edge: #0b0f13; --map-secondary: #b77a47;
   --map-label: #d5dce2; --map-street-label: #aeb8c1; --map-park-label: #7fb48f; --map-halo: rgba(11, 15, 19, .85);
   --inc-violent: #d95926; --inc-property: #3987e5; --inc-police: #199e70;
-  --pet-lost: #f07a6a; --pet-found: #5fbf85; --pet-spotted: #e0a93a;
+  --pet-lost: #f07a6a; --pet-found: #5fbf85; --pet-spotted: #e0a93a; --cam: #a9bdd2;
   --shadow: 0 1px 2px rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
@@ -1391,6 +1392,9 @@ a.res-go { color: var(--ink); text-decoration: none; }
 .inc-key.pi { transform: rotate(45deg) scale(.95); }
 .tri-key { display: inline-block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--ink); position: relative; flex: none; }
 .tri-key.hollow::after { content: ""; position: absolute; left: -3px; top: 4px; border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 5px solid var(--surface); }
+.cam-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cam); flex: none; }
+.way-key { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--cam); box-sizing: border-box; flex: none; }
+.way-key.on { background: var(--cam); }
 .ring-key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--muted); flex: none; }
 .pet-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 700 10px/1 var(--f-sans); color: var(--surface); flex: none; }
 .pet-key.found { background: var(--surface) !important; color: var(--pet-found); box-shadow: inset 0 0 0 2px var(--pet-found); }
