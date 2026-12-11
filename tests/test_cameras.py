@@ -148,7 +148,8 @@ class Ways(unittest.TestCase):
 
     def test_not_drivable_and_outside(self):
         w = self.ways(self.roads((7, "Trail", 0, [(500, -50), (500, 50)]), (5, "Alley", 0, [(400, -50), (400, 50)]),
-                                 (2, "Inside Road", 0, [(400, 100), (400, 200)])))
+                                 (2, "Inside Road", 0, [(400, 100), (400, 200)]),
+                                 (0, "Made Up Turnpike", 1, [(300, -50), (300, 50)])))
         self.assertEqual(w, [])
 
     def test_order_bridge_unnamed(self):
@@ -211,7 +212,7 @@ class File(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         for w in ways:
             self.assertEqual(set(w), set(FC.WAY_KEYS))
-            self.assertIn(w["rank"], range(5))
+            self.assertIn(w["rank"], range(1, 5))     # no motorway: it has no way in where it crosses
             self.assertIsInstance(w["bridge"], bool)
             if w["near"]:
                 self.assertEqual(set(w["near"]), {"id", "m", "dist"})

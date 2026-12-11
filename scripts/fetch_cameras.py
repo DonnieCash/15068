@@ -29,7 +29,8 @@ KX = math.cos(math.radians(LAT0)) * 111320.0
 KY = 110574.0
 NEAR_M = 1000          # a way's nearest camera must be this close (metres)
 MERGE_M = 150          # crossings of the same road name this close count once
-DRIVABLE = 4           # roads.json rank 0 to 4: motorway through residential
+DRIVABLE = 4           # roads.json rank 1 to 4: trunk and primary through residential
+MOTORWAY = 0           # left out: a motorway is entered and left only at an exit, never where it crosses the line
 PAD_DEG = 0.001        # the Overpass box is the frame plus this
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
@@ -193,7 +194,7 @@ def crossings(roads, zip_rings, q):
     segs += [(r[-1], r[0]) for r in zip_rings if r and r[0] != r[-1]]
     out = []
     for rank, ni, brg, enc in roads["r"]:
-        if rank > DRIVABLE:
+        if rank > DRIVABLE or rank == MOTORWAY:
             continue
         name = roads["names"][ni] if ni >= 0 else None
         pts = dec(enc, q)
