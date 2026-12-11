@@ -75,7 +75,9 @@ def intro(D):
 
 
 LAYERS = [("tpet", "Lost and found pets", "false"), ("tinc", "Crime and police incidents", "false"),
-          ("tcr", "Serious and fatal crashes", "false"), ("tbld", "Buildings", "true"), ("trel", "Terrain relief", "true")]
+          ("tcr", "Serious and fatal crashes", "false"), ("tcam", "Cameras", "false"), ("tbld", "Buildings", "true"), ("trel", "Terrain relief", "true")]
+
+CAMERA_NOTE = "License plate readers mapped by OpenStreetMap volunteers, and every road into 15068"
 
 LEGEND = (
     '<div class="panel map-legend" id="inc-legend" hidden>'
@@ -90,6 +92,10 @@ LEGEND = (
     '<small data-l="inc">News-reported, placed at a block, intersection, place or street</small>'
     '<div data-l="cr"><span class="tri-key"></span>Fatal crash</div>'
     '<div data-l="cr"><span class="tri-key hollow"></span>Serious-injury crash</div>'
+    '<div data-l="cam"><span class="cam-key"></span>License plate reader</div>'
+    '<div data-l="cam"><span class="way-key on"></span>Way in, camera within 1 km</div>'
+    '<div data-l="cam"><span class="way-key"></span>Way in, no camera within 1 km</div>'
+    f'<small data-l="cam">{CAMERA_NOTE}</small>'
     "</div>")
 
 
