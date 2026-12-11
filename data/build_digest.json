@@ -57,10 +57,12 @@
  "news": {
   "n-7m-pa-sites-grant-for-new-kensington-advanced-manufacturing-park": "2025-05",
   "n-arnold-and-new-kensington-american-legion-posts-merge": "2025-09",
+  "n-arnold-man-charged-after-struggle-with-officer-inside-police-station": "2026-11",
   "n-arnold-police-get-body-cameras": "2026-03",
   "n-burrell-s-stewart-elementary-closes-grades-reconfigured": "2025-08",
   "n-burrell-sells-stewart-school-site-for-housing": "2026-02",
   "n-community-visioning-launches-for-penn-state-new-kensington-site": "2026-06",
+  "n-county-state-and-federal-agencies-join-arnold-and-new-kensington-police-after-string-of-shootings": "2026-12",
   "n-fridays-on-fifth-returns-with-october-date-added": "2026-04",
   "n-horizon-market-ends-downtown-new-kensington-food-desert": "2025-12",
   "n-lower-burrell-officials-press-for-more-new-businesses": "2026-05",
@@ -81,5 +83,5 @@
  "places": 1256,
  "release": "2026-08-19.0",
  "streets": 790,
- "timeline": 61
+ "timeline": 62
 }

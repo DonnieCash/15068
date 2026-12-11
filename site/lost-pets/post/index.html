@@ -28,7 +28,7 @@
 <h1>Post a lost or found pet</h1>
 <p class="deck">Fill this in once. We&rsquo;ll open GitHub&rsquo;s form with it already typed, make you a flyer, and point you to two free boards that don&rsquo;t need an account.</p>
 <div class="post-grid">
-<form class="petform" id="post-form" action="https://github.com/DonnieCash/15068/issues/new" method="get" target="_blank" data-email="">
+<form class="petform" id="post-form" action="https://github.com/DonnieCash/15068/issues/new" method="get" target="_blank" data-email="hello@nk15068.com">
 <input type="hidden" name="template" value="lost-found-pet.yml">
 <label>Lost, found or spotted?<select name="status" id="f-status" required><option>Lost</option><option>Found</option><option>Spotted</option></select></label>
 <label>Animal<select name="animal" id="f-animal" required><option>Dog</option><option>Cat</option><option>Other</option></select></label>
@@ -42,7 +42,7 @@
 <p class="post-btns"><button type="submit" class="btn-line inline primary" id="post-gh">Continue on GitHub ›</button>
 <button type="button" class="btn-line inline" id="post-flyer" hidden>Make a flyer</button>
 <button type="button" class="btn-line inline" id="post-share" hidden>Share</button>
-</p>
+<a class="btn-line inline" id="post-mail" href="mailto:hello@nk15068.com">Email it to NK15068 instead ›</a></p>
 <p class="form-msg" id="post-msg" role="status"></p>
 </form>
 <div class="post-notes">

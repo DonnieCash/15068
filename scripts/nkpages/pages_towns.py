@@ -1274,9 +1274,11 @@ def contact(D, R):
     email = (cfg.get("contact_email") or "").strip()
     body = (
         f'<h1>{esc(R.h1)}</h1>'
-        f'<p class="lede-p">The quickest way to reach NK15068 is a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a '
-        "free account).</p>"
-        + (f'<p class="lede-p">Email: <a href="mailto:{esc(email)}">{esc(email)}</a></p>' if email else "")
+        + (f'<p class="lede-p">The quickest way to reach NK15068 is email: <a href="mailto:{esc(email)}">{esc(email)}</a></p>'
+           f'<p class="lede-p">You can also open a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a free account).</p>'
+           if email else
+           f'<p class="lede-p">The quickest way to reach NK15068 is a GitHub issue: {ext(iu, esc(iu), "")} (GitHub needs a '
+           "free account).</p>")
         + sec("fix", "Report a correction",
               "<p>Tell us the page, what&rsquo;s wrong and, if you can, a link to a source for the fix. We&rsquo;ll "
               "correct it and note the change on What&rsquo;s new. Please don&rsquo;t include private people&rsquo;s "

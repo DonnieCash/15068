@@ -7,6 +7,8 @@ import { text, url } from '../lib/clean.js';
 
 // one address, no spaces, no quotes or brackets, a dot in the part after the @ (a plain test; the mail program does the real one)
 const EMAIL = /^[^\s@<>"'(),;:\\]+@[^\s@<>"'(),;:\\]+\.[A-Za-z]{2,}$/;
+// a US phone number as people write it: digits, spaces, dots, dashes, brackets, an optional leading +
+const PHONE = /^\+?[0-9 ().-]{10,20}$/;
 
 async function main() {
   let site = {};
@@ -33,6 +35,14 @@ async function main() {
       s.replaceChildren(a);
     }
     if (own) for (const s of document.querySelectorAll('[data-site="formWarning"]')) s.remove();
+  }
+  // the business phone (site.json "contactPhone", for example 724-777-2212): added after the contact as " or call <number>", a tel: link; nothing when it is empty
+  const phone = text(site && site.contactPhone, 24), digits = phone.replace(/\D/g, '');
+  if (PHONE.test(phone) && (digits.length === 10 || (digits.length === 11 && digits[0] === '1'))) {
+    for (const s of document.querySelectorAll('[data-site="contactEmail"]')) {
+      const a = document.createElement('a'); a.href = 'tel:+' + (digits.length === 10 ? '1' + digits : digits); a.textContent = phone;
+      s.append(' or call ', a);
+    }
   }
 }
 main();

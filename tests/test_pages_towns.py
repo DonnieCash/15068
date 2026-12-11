@@ -363,7 +363,9 @@ class Built(unittest.TestCase):
         c = self.page("/contact/")
         self.assertIn("https://github.com/DonnieCash/15068/issues", c)
         self.assertIn("template=correction.yml", c)
-        self.assertNotIn("mailto:", c)  # no address until contact_email is set
+        # contact_email is the site's own address (D162): email is the first way to reach NK15068, GitHub the second
+        self.assertIn('The quickest way to reach NK15068 is email: <a href="mailto:hello@nk15068.com">hello@nk15068.com</a>', c)
+        self.assertLess(c.index("mailto:hello@nk15068.com"), c.index("https://github.com/DonnieCash/15068/issues"))
         s = self.page("/sources/")
         self.assertIn('id="src-list"', s)
         self.assertIn("Outlets cited", s)
@@ -438,7 +440,7 @@ class Changelog(unittest.TestCase):
             self.assertEqual(changelog.line(ents[0]),
                              "First edition on its own pages: 1,256 places, 790 streets and 19,242 buildings from "
                              "Overture Maps release 2026-08-19.0 · FBI figures through 2024 for all three departments "
-                             "· 43 mapped incidents, newest July 2026 · 20 news briefs, newest Sept. 2026.")
+                             "· 43 mapped incidents, newest July 2026 · 22 news briefs, newest Dec. 2026.")
         self.assertEqual(again, [])
         self.assertEqual(len(json.loads((self.tmp / "data/changelog.json").read_text())), 1)
 
