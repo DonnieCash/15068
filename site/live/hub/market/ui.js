@@ -331,6 +331,9 @@ export function makeUi(env) {
       el('span', { class: 'nks-dialog-label', text: 'Payments' }), el('p', { text: 'You pay on the payment provider\'s own page, in another tab. This site never sees your card.' }),
       links.length ? el('p', {}, ...links.flatMap((l, i) => (i ? [' ' + MID + ' ', l] : [l]))) : null,
       mail ? el('p', {}, 'Contact: ', el('a', { href: 'mailto:' + mail, text: mail })) : (rep ? el('p', {}, 'Questions or corrections: ', el('a', { href: rep, target: '_blank', rel: 'noopener noreferrer', text: 'the site\'s correction form' })) : null),
+      // (the business phone, site.json "contactPhone": a tel: link, only when it is a whole US number)
+      (() => { const p = clean.text(site && site.contactPhone, 24), d = p.replace(/\D/g, ''); const ok = /^\+?[0-9 ().-]{10,20}$/.test(p) && (d.length === 10 || (d.length === 11 && d[0] === '1'));
+        return ok ? el('p', {}, 'Call: ', el('a', { href: 'tel:+' + (d.length === 10 ? '1' + d : d), text: p })) : null; })(),
       tip ? el('p', {}, el('a', { href: clean.url(tip.url), target: '_blank', rel: 'noopener noreferrer', text: clean.text(tip.label, 40) || 'Support the map' })) : null,
       el('p', {}, el('button', { class: 'hub-linkbtn hub-linkbtn-dark', type: 'button', text: 'Map data credit', onclick: () => ext.creditDialog() }))
     ].filter(Boolean);

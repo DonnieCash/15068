@@ -209,5 +209,51 @@ class OffersAVisitorCanComplete(unittest.TestCase):
                             "write in: no payment link, no contactEmail in hub/site.json, and the Desk is off")
 
 
+@unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
+class ContactOnTheSitesOwnAddress(unittest.TestCase):
+    """contactEmail and contactPhone in hub/site.json are set by hand (CLAUDE.md, D162). A new pack placed whole could
+    bring back a personal address or drop the phone: this fails then."""
+
+    def test_the_contact_email_is_the_sites_own_address(self):
+        self.assertEqual(setting("site.json").get("contactEmail"), "hello@nk15068.com",
+                         "hub/site.json contactEmail must be the site's own address: put it back (CLAUDE.md)")
+
+    def test_the_business_phone_is_shown_where_the_contact_is(self):
+        self.assertEqual(setting("site.json").get("contactPhone"), "724-777-2212",
+                         "hub/site.json contactPhone was dropped: put it back (CLAUDE.md)")
+        self.assertIn("site.contactPhone", (HUB / "legal" / "legal.js").read_text(encoding="utf-8"))
+        self.assertIn("site.contactPhone", (HUB / "market" / "ui.js").read_text(encoding="utf-8"))
+
+
+@unittest.skipUnless(HUB.is_dir(), "site/live is not in this checkout")
+class ValleySportsLayer(unittest.TestCase):
+    """The Valley sports layer (hub/sports/) is kept in this repository, not in the map's pack (CLAUDE.md, standing
+    exception 3). A new pack placed whole drops the folder or its line in places.live.json: this fails then."""
+
+    def test_the_layer_is_there_and_started(self):
+        for f in ("sports.js", "sports.css", "config.json"):
+            self.assertTrue((HUB / "sports" / f).is_file(), f"site/live/hub/sports/{f} is missing: put it back (CLAUDE.md)")
+        self.assertIn("sports/sports.js", setting("places.live.json")["extensions"],
+                      '"sports/sports.js" is missing from the extensions in site/live/hub/places.live.json: put it back')
+
+    def test_the_data_file_is_there_and_every_score_has_a_source(self):
+        cfg = setting("sports/config.json")
+        d = json.loads((HUB / "sports" / cfg["data"]).read_text(encoding="utf-8"))
+        self.assertTrue(d["teams"], "the sports file has no teams")
+        for t in d["teams"]:
+            for g in t.get("games", []):
+                if g.get("result"):
+                    self.assertTrue(str(g.get("url", "")).startswith("https://"),
+                                    f"{t['id']} {g.get('date')}: a score with no source link")
+        for a in d.get("articles", []):
+            self.assertTrue(str(a.get("url", "")).startswith("https://"), f"article without a link: {a.get('headline')}")
+            self.assertNotIn("text", a, "articles keep headline, outlet, date and link only")
+
+    def test_the_layer_imports_only_what_the_pack_has(self):
+        js = (HUB / "sports" / "sports.js").read_text(encoding="utf-8")
+        for m in IMPORT.finditer(js):
+            self.assertTrue((HUB / "sports" / m.group(2)).resolve().is_file(), f"sports.js imports {m.group(2)}, which the pack does not have")
+
+
 if __name__ == "__main__":
     unittest.main()

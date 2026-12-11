@@ -384,7 +384,9 @@ class Pages(unittest.TestCase):
                       "Date", "How to reach you (public)", "Photo (for the flyer only)"):
             self.assertIn(label, text_of(post))
         self.assertIn("Nothing you type here leaves your phone until you choose where to post it.", text_of(post))
-        self.assertNotIn("Email it to NK15068 instead", post, "only when contact_email is set")
+        # contact_email is the site's own address (D162), so the form offers email as a second way to post
+        self.assertIn('<a class="btn-line inline" id="post-mail" href="mailto:hello@nk15068.com">Email it to NK15068 instead ›</a>',
+                      post)
         fl = self.page(self.default, "/lost-pets/flyer/")
         self.assertEqual(parse(fl).h1, ["Lost pet flyer"])
         self.assertIn("nk15068.com/lost-pets/", text_of(fl))

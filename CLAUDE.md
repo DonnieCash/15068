@@ -39,7 +39,11 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   `hub/civic/civic.js` and led to `/live/crime/`, which does not exist; `civic.js` holds the same wrong value as its
   default). On 2026-12-01, at the owner's word, the offers reopened free: in `site/live/hub/market/config.json`
   `live` is `true`, both prices are `0` and `promo` carries the free-for-feedback offer; `contactEmail` in
-  `site/live/hub/site.json` is the owner's address, where requests go by email. Map code changed by hand that day for
+  `site/live/hub/site.json` is where requests go by email. Since 2026-12-10 (the owner's decision D162) it is set by
+  hand to the site's own address, `hello@nk15068.com` (never a personal address); a new pack must keep it. The same
+  day `contactPhone` (724-777-2212, NK15068's business line) was added after it, with the lines that show it in
+  `legal/legal.js` ("or call", a tel: link) and `market/ui.js` ("Call:" in the About box); the map's builder has the
+  same lines in the pack's source, so the next pack carries them. Map code changed by hand that day for
   it (the map's builder has to take these into the next pack): `market/model.js` writes a price of 0 as "Free",
   `market/market.js`, `market/ui.js` and `pulse/ticker.js` word the free offer and add a feedback line to the email,
   `five/five.js` and `legal/terms.html` drop the $5 and $1 prices, `legal/privacy.html` says requests come by email,
@@ -65,6 +69,18 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   year, months_reported, population, violent, property; `policing.agencies`: name, covers, address, officers,
   officers_year). Its crime card links to `/crime/`. If that file's shape changes, tell the map's builder: the lists
   would drop rows or say the record could not be read.
+  Third standing exception (the owner's decision D162 of 2026-12-10): the Valley sports layer is kept in THIS
+  repository, not in the map's pack. It is the folder `site/live/hub/sports/` (sports.js, sports.css, config.json,
+  valley-sports-2026-27.json, MANIFEST.txt) and the one entry `"sports/sports.js"` at the end of the `extensions`
+  list of `site/live/hub/places.live.json`. Edit them here like any other source. When a new pack replaces
+  `site/live/`, put the folder and that entry back, as with claims.json and econ (`tests/test_live_map.py` fails when
+  either is lost), and tell the map's builder so the next pack carries them. The data file is rebuilt by
+  `valley_sports.py` (kept on the Windows PC in C:\Users\Public\NKSpatial\tools, with valley-sports-manual.json)
+  from public pages only: MaxPreps, the district's Arbiter schedule (school id 24264) and TribLive. Never type a
+  score by hand: a score that is not in a source goes in the manual file with its source link, or it is left out.
+  Students are minors: team scores, and article headlines with links only (no article text, photos or personal
+  details). The live "Live" list holds 4 sections and has 4, so the layer's "Valley sports" chip does not show
+  there until the builder raises that limit in hub/pulse/ui.js; its pins and #sports=high|middle|schedule|news links work.
 - `/` forwards to the live map (`scripts/nkpages/pages_front.py`); the guide's front page is `/front/`.
 - `scripts/build_pages.py` + `scripts/nkpages/` — the page generator (stdlib only; must not import build_data or
   build_safety): `routes.py` (every page), `shell.py` (head, masthead, bar, footer, ad slots), `fmt.py` (escaping,
