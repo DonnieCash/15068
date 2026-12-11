@@ -360,7 +360,18 @@ export async function init(ext) {
   load();
   // a link that opens the card: #sports, #sports=middle, #sports=schedule, #sports=news
   const asked = () => { const v = ext.hash.get('sports'); return v === null || v === undefined ? null : v; };
-  const fromHash = () => { const v = asked(); if (v === null || isOpen) return; open(v === 'middle' ? 'middle' : 'high', v === 'news' || v === 'schedule' ? v : 'scores', null, true); };
+  const fromHash = () => {
+    const v = asked(); if (v === null) return;
+    const school = v === 'middle' ? 'middle' : 'high', tab = v === 'news' || v === 'schedule' ? v : 'scores';
+    if (!isOpen) { open(school, tab, null, true); return; }
+    // the card is open already: a changed link switches the view in place (no new focus trap, no re-open)
+    if ((tab === 'scores' ? school : tab) === (view.tab === 'scores' ? view.school : view.tab)) return;
+    const moved = tab === 'scores' && school !== view.school;
+    if (tab === 'scores') view.school = school;
+    view.tab = tab;
+    repaint(false);
+    if (moved) fly(school);
+  };
   fromHash();
   addEventListener('hashchange', fromHash);
 }
