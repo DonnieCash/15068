@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "season": "2026-27",
- "generated": "2026-12-10T23:24-05:00",
+ "generated": "2026-12-11T15:06-05:00",
  "title": "Valley Vikings sports, 2026-27",
  "district": "New Kensington-Arnold School District",
  "places": {
@@ -3016,7 +3016,7 @@
    "source": {
     "name": "MaxPreps",
     "url": "https://www.maxpreps.com/pa/new-kensington/valley-vikings/basketball/schedule/",
-    "updated": "Dec 11, 2026  12:01am GMT"
+    "updated": "Dec 11, 2026  4:30am GMT"
    },
    "games": [
     {
@@ -5527,7 +5527,7 @@
    "source": {
     "name": "MaxPreps",
     "url": "https://www.maxpreps.com/pa/new-kensington/valley-vikings/softball/schedule/",
-    "updated": "Oct 16, 2026  8:16am GMT"
+    "updated": "Dec 11, 2026  9:40am GMT"
    },
    "games": [
     {
@@ -6795,7 +6795,7 @@
      "conference": true,
      "result": null,
      "score": null,
-     "status": "scheduled",
+     "status": "no result reported",
      "url": "https://arbiterlive.com/Teams/Schedule/9985110?activeEntityId=24264",
      "source": "Arbiter (district schedule)"
     },
@@ -7060,8 +7060,8 @@
    "counts": {
     "games": 22,
     "final": 0,
-    "noResult": 3,
-    "upcoming": 19
+    "noResult": 4,
+    "upcoming": 18
    }
   },
   {
@@ -7666,15 +7666,6 @@
    "kind": "feature"
   },
   {
-   "date": "2026-10-17",
-   "headline": "A-K Valley athletes of the week: Plum's Taylor Spudich, Valley's Hayden Kidwell",
-   "outlet": "TribLive (Valley News Dispatch)",
-   "url": "https://triblive.com/sports/a-k-valley-athletes-of-the-week-plums-taylor-spudich-valleys-hayden-kidwell/",
-   "via": "TribLive article index, tag Valley",
-   "teams": [],
-   "kind": "honor"
-  },
-  {
    "date": "2026-10-16",
    "headline": "Knoch's 'gimmick' play doesn't work out, but everything else does in victory over Valley",
    "outlet": "TribLive (Valley News Dispatch)",
@@ -7821,17 +7812,6 @@
    ],
    "game": "2026-09-04",
    "kind": "game"
-  },
-  {
-   "date": "2026-08-27",
-   "headline": "Juzef Betts hopes to provide spark, toughness to Valley offense",
-   "outlet": "TribLive (Valley News Dispatch)",
-   "url": "https://triblive.com/sports/juzef-betts-hopes-to-provide-spark-toughness-to-valley-offense/",
-   "via": "TribLive article index, tag Valley",
-   "teams": [
-    "football-boys-varsity"
-   ],
-   "kind": "preview"
   },
   {
    "date": "2026-08-23",

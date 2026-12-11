@@ -84,7 +84,9 @@ every page that shows lost-pet listings asks GitHub's API when it opens; `/priva
   from public pages only: MaxPreps, the district's Arbiter schedule (school id 24264) and TribLive. Never type a
   score by hand: a score that is not in a source goes in the manual file with its source link, or it is left out.
   Students are minors: team scores, and article headlines with links only (no article text, photos or personal
-  details). The map's "Live" list holds 4 sections (hub/pulse/ui.js). Since 2026-12-11 they are the police blotter,
+  details). Since 2026-12-11 the generator also leaves out headlines that name a student: athlete-of-the-week items
+  always, and the URLs in `articleExclude` of the manual file; it prints CHECK for any other headline that may name a
+  person, for a person to decide. The map's "Live" list holds 4 sections (hub/pulse/ui.js). Since 2026-12-11 they are the police blotter,
   crashes, crime numbers and Valley sports: econ.js no longer adds "City money" there (it keeps its top-bar button
   and city hall pins), and `tests/test_live_map.py` fails if the layers ask for more than 4. No guide page links into
   the map (`tests/test_pages.py`), so About and What's new name the layer in plain text.
