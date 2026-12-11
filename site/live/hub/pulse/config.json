@@ -29,7 +29,7 @@
                                 "url":  ""
                             },
                   "nws":  {
-                              "enabled":  false,
+                              "enabled":  true,
                               "point":  [
                                             40.5698,
                                             -79.7648
@@ -37,7 +37,7 @@
                               "everySeconds":  300
                           },
                   "usgs":  {
-                               "enabled":  false,
+                               "enabled":  true,
                                "site":  "03049500",
                                "everySeconds":  600,
                                "high":  {
