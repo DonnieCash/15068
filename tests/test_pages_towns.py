@@ -242,10 +242,13 @@ class Built(unittest.TestCase):
         self.assertIn('id="app"', h)
         for s in ("has no ads and no tracking", "Unless you sign in to photo missions with an invite, it collects "
                   "nothing about you", "For those uses your location is never sent", "Photo missions are invite-only",
-                  "your phone&rsquo;s model and iOS version", "It is linked to your invite, kept private until a "
-                  "person has looked at it, and never used for tracking or ads",
-                  "You can withdraw what you sent from the Sent list in the app",
-                  "The server compares it and keeps nothing"):
+                  "your phone&rsquo;s model and iOS version", "Where you are when you tap Send is not sent",
+                  "It is linked to your invite, seen only by the project&rsquo;s reviewers, never shown to other "
+                  "people in the app, and never used for tracking or ads", "stored for the project by Cloudflare",
+                  "deleted 14 days after", "You can withdraw what you sent from the Sent list in the app",
+                  "The place and notes you sent stay on the record of the withdrawn item",
+                  "To have everything you sent erased and your invite closed, email",
+                  "The server checks the code and does not keep it"):
             self.assertIn(s, h, s)
         self.assertNotIn("collects no personal data", h)
 
