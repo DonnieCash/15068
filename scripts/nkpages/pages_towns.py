@@ -1188,6 +1188,53 @@ def privacy(D, R):
              "them, on GitHub and on this site. To take yours down, close the issue on GitHub; it drops off the board "
              "at the next update. Only share contact details you&rsquo;re comfortable posting publicly. The form "
              "removes house numbers from the &ldquo;last seen near&rdquo; line.</p>")
+    # the NK15068 iPhone and iPad app (repo nk15068-app, docs/APP_STORE.md): its in-app Privacy links open this page,
+    # and Apple's privacy label must agree with it
+    app = ("<p>The NK15068 app for iPhone and iPad has no ads and no tracking. Unless you sign in to photo missions "
+           "or write to us from the app, it collects nothing about you: it downloads the same public information as this site and "
+           "keeps a copy on your device, so it still opens without a signal. Like this site, the app&rsquo;s requests "
+           "go through Cloudflare, which hosts it and keeps server logs of requests, and the map is drawn by Apple "
+           "Maps.</p>"
+           "<p>If you allow location, the app uses it on your device to show where you are on the map (after you "
+           "tap its location button) and whether you are inside 15068, and to check that you are at a Downtown Run "
+           "stop. For those uses your location is never stored or sent: the journal on your device keeps only whether "
+           "you were within 40 meters of the stop. If Precise Location is off, the app may ask once for your exact "
+           "location for one check or one mission photo. If you put the 3D model on a table, the camera only places "
+           "the model, and nothing is recorded.</p>"
+           "<p>Photo missions are invite-only. If you sign in with an invite and tap Send, the app sends what you "
+           "chose to send: the photos or 3D scans as they are, with the details saved inside them (such as the time, "
+           "the camera and, if it is there, the location); every place we have for each one (the photo&rsquo;s own "
+           "location, the phone&rsquo;s position, height and the direction it faced when the app&rsquo;s camera took "
+           "it, and the pin you placed), with the one you picked marked; the time it was taken; a 3D scan&rsquo;s file "
+           "name; your notes and answers; and the app version, your phone&rsquo;s model and iOS version. Where you are "
+           "when you tap Send is not sent. It is linked to your invite, seen only by the project&rsquo;s reviewers, "
+           "never shown to other people in the app, and never used for tracking or ads.</p>"
+           "<p>What you send is stored for the project by Cloudflare (field.nk15068.com) and copied to the "
+           "project&rsquo;s own computer for review. The cloud copy of a photo or scan is deleted 14 days after the "
+           "project&rsquo;s copy is checked, or right away if you withdraw it. You can withdraw what you sent from the "
+           "Sent list in the app: the photos are deleted from our server right away, and a copy already downloaded for "
+           "review is set aside and not used. The place and notes you sent stay on the record of the withdrawn item. "
+           "Accepted photos and scans are used to build the NK15068 map and the NK City model of the town; today none "
+           "of them is shown to the public.</p>"
+           "<p>To delete your missions account, tap Delete my missions account in the app (in Account, or in You and "
+           "this app). It deletes every photo, scan, note and place you sent and your invite from our server at once, "
+           "and the copy on the project&rsquo;s computer at its next check; if a photo was already used to build the "
+           "model, tell us and we take it out. If the app cannot reach that part of our server, it opens an email to "
+           "us instead. You can always email hello@nk15068.com to have everything you sent erased and your invite "
+           "closed.</p>"
+           "<p>Help and feedback. When you report a problem or send an idea from the app, it opens an email to "
+           "hello@nk15068.com in your own mail app. The email holds what you wrote, the name and map id of a place "
+           "you report, and, unless you switch it off, the "
+           "app&rsquo;s version, your device model, iOS version, language, text size and which parts of the app were "
+           "on. You see every line before you send and can delete any of it. A screenshot goes only if you add one, "
+           "and a screenshot of the map can show where you are; the app never adds your location. We see your email "
+           "address and name as your mail app sends them. Our mail is hosted by Apple (iCloud Mail). We use your "
+           "message only to answer you and fix the app. If you test the app through TestFlight and send feedback "
+           "there, Apple passes us your comments, any screenshot you chose and details about your device under "
+           "Apple&rsquo;s TestFlight terms.</p>"
+           "<p>If you paste a companion code from a game, the app sends that code with each request it makes to the "
+           "game link: where the game&rsquo;s player is, and a stop you send to the game. The server checks the code "
+           "and does not keep it.</p>")
     # A deploy with --snapshot puts the board into the pages, and pets.js then asks GitHub only when that copy is
     # stale. A build without one (nk15068.com, built by Cloudflare Pages: CLAUDE.md) has no copy, so every page that
     # shows listings asks GitHub each time it opens: the front page, Lost pets, the town pages, the map and search.
@@ -1262,6 +1309,7 @@ def privacy(D, R):
             + sec("stored", "What this site stores on your device", stored)
             + sec("location", "Your location", location)
             + sec("posts", "Lost and found posts", posts)
+            + sec("app", "The NK15068 app", app)
             + sec("hosts", "Other sites your browser contacts", other)
             + sec("ads", "Ads and cookies", adtext)
             + sec("forget", "Forget my settings", forget)
