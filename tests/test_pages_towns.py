@@ -240,17 +240,21 @@ class Built(unittest.TestCase):
         """The app's Privacy links open /privacy/, so it says what the app sends, and only then (docs/APP_STORE.md)."""
         h = self.page("/privacy/")
         self.assertIn('id="app"', h)
-        for s in ("has no ads and no tracking", "Unless you sign in to photo missions with an invite, it collects "
-                  "nothing about you", "For those uses your location is never sent", "Photo missions are invite-only",
+        for s in ("has no ads and no tracking", "For those uses your location is never stored or sent",
+                  "Photo missions are invite-only",
                   "your phone&rsquo;s model and iOS version", "Where you are when you tap Send is not sent",
                   "It is linked to your invite, seen only by the project&rsquo;s reviewers, never shown to other "
                   "people in the app, and never used for tracking or ads", "stored for the project by Cloudflare",
                   "deleted 14 days after", "You can withdraw what you sent from the Sent list in the app",
                   "The place and notes you sent stay on the record of the withdrawn item",
-                  "To have everything you sent erased and your invite closed, email",
+                  "to have everything you sent erased and your invite", "tap Delete my missions account in the app",
+                  "or write to us from the app, it collects nothing about you", "the app never adds your location",
+                  "show where you are on the map (after you tap its location button)",
                   "The server checks the code and does not keep it"):
             self.assertIn(s, h, s)
         self.assertNotIn("collects no personal data", h)
+        self.assertNotIn("Unless you sign in to photo missions with an invite, it collects", h,
+                         "feedback email is a second way the app can collect something (APP-33)")
 
     def test_privacy_names_the_live_maps_hosts(self):
         """Every other site the live map's own files reach is named on /privacy/, each marked as live-map only."""
