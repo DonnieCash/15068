@@ -234,7 +234,20 @@ class Built(unittest.TestCase):
         self.assertNotIn("This site shows no ads", h)
         self.assertIn("Your coordinates are never sent to us or anyone else", h)
         self.assertIn('id="forget"', h)
-        self.assertIn("Effective Nov. 30, 2026", h)
+        self.assertIn("Effective Dec. 11, 2026", h)
+
+    def test_privacy_describes_the_app(self):
+        """The app's Privacy links open /privacy/, so it says what the app sends, and only then (docs/APP_STORE.md)."""
+        h = self.page("/privacy/")
+        self.assertIn('id="app"', h)
+        for s in ("has no ads and no tracking", "Unless you sign in to photo missions with an invite, it collects "
+                  "nothing about you", "For those uses your location is never sent", "Photo missions are invite-only",
+                  "your phone&rsquo;s model and iOS version", "It is linked to your invite, kept private until a "
+                  "person has looked at it, and never used for tracking or ads",
+                  "You can withdraw what you sent from the Sent list in the app",
+                  "The server compares it and keeps nothing"):
+            self.assertIn(s, h, s)
+        self.assertNotIn("collects no personal data", h)
 
     def test_privacy_names_the_live_maps_hosts(self):
         """Every other site the live map's own files reach is named on /privacy/, each marked as live-map only."""

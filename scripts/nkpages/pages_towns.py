@@ -1188,6 +1188,22 @@ def privacy(D, R):
              "them, on GitHub and on this site. To take yours down, close the issue on GitHub; it drops off the board "
              "at the next update. Only share contact details you&rsquo;re comfortable posting publicly. The form "
              "removes house numbers from the &ldquo;last seen near&rdquo; line.</p>")
+    # the NK15068 iPhone and iPad app (repo nk15068-app, docs/APP_STORE.md): its in-app Privacy links open this page,
+    # and Apple's privacy label must agree with it
+    app = ("<p>The NK15068 app for iPhone and iPad has no ads and no tracking. Unless you sign in to photo missions "
+           "with an invite, it collects nothing about you: it downloads the same public information as this site and "
+           "keeps a copy on your device, so it still opens without a signal.</p>"
+           "<p>If you allow location, the app uses it on your device to show where you are and to check that you are "
+           "at a Downtown Run stop. For those uses your location is never sent: the journal on your device keeps only "
+           "whether you were within 40 meters of the stop. If you put the 3D model on a table, the camera only places "
+           "the model, and nothing is recorded.</p>"
+           "<p>Photo missions are invite-only. If you sign in with an invite and tap Send, the app sends what you "
+           "chose to send: the photos or 3D scans, the place each was taken (the photo&rsquo;s own location, the "
+           "camera&rsquo;s reading or the pin you placed), your notes and answers, and your phone&rsquo;s model and "
+           "iOS version. It is linked to your invite, kept private until a person has looked at it, and never used "
+           "for tracking or ads. You can withdraw what you sent from the Sent list in the app.</p>"
+           "<p>If you link a game with a companion code, the app sends that code with each request for where the "
+           "game&rsquo;s player is. The server compares it and keeps nothing.</p>")
     # A deploy with --snapshot puts the board into the pages, and pets.js then asks GitHub only when that copy is
     # stale. A build without one (nk15068.com, built by Cloudflare Pages: CLAUDE.md) has no copy, so every page that
     # shows listings asks GitHub each time it opens: the front page, Lost pets, the town pages, the map and search.
@@ -1262,6 +1278,7 @@ def privacy(D, R):
             + sec("stored", "What this site stores on your device", stored)
             + sec("location", "Your location", location)
             + sec("posts", "Lost and found posts", posts)
+            + sec("app", "The NK15068 app", app)
             + sec("hosts", "Other sites your browser contacts", other)
             + sec("ads", "Ads and cookies", adtext)
             + sec("forget", "Forget my settings", forget)

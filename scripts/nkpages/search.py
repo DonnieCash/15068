@@ -55,7 +55,7 @@ PAGES = {
     "/poster/": ("Map poster", "poster print map t-shirt download svg"),
     "/whats-new/": ("What's new", "whats new updates changes changelog"),
     "/about/": ("About NK15068", "about who runs how its made"),
-    "/privacy/": ("Privacy policy", "privacy cookies ads location storage"),
+    "/privacy/": ("Privacy policy", "privacy cookies ads location storage app iphone missions photos"),
     "/contact/": ("Contact and corrections", "contact email correction report mistake"),
     "/sources/": ("Sources and licenses", "sources licenses data outlets"),
 }
