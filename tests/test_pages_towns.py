@@ -234,7 +234,7 @@ class Built(unittest.TestCase):
         self.assertNotIn("This site shows no ads", h)
         self.assertIn("Your coordinates are never sent to us or anyone else", h)
         self.assertIn('id="forget"', h)
-        self.assertIn("Effective Dec. 11, 2026", h)
+        self.assertIn("Effective Dec. 12, 2026", h)
 
     def test_privacy_describes_the_app(self):
         """The app's Privacy links open /privacy/, so it says what the app sends, and only then (docs/APP_STORE.md)."""
